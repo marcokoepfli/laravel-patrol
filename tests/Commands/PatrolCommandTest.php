@@ -85,7 +85,7 @@ it('outputs json', function () {
 
     $output = patrolJson();
 
-    expect($output)->toMatchArray(['version' => 13, 'total' => 1, 'errors' => 1, 'warnings' => 0, 'info' => 0])
+    expect($output)->toMatchArray(['version' => 13, 'total' => 1, 'errors' => 1, 'warnings' => 0, 'info' => 0, 'problems' => []])
         ->and($output['results'][0])->toMatchArray([
             'rule' => 'no-debug-statements',
             'file' => 'app/Service.php',
@@ -164,4 +164,14 @@ it('generates a baseline and respects it afterwards', function () {
     file_put_contents($dir.'/app/Service.php', "<?php\ndd(1);\ndd(2);\ndd(3);");
 
     expect(patrolJson()['total'])->toBe(1);
+});
+
+it('mentions files it had to skip', function () {
+    usePatrol(['app/Broken.php' => '<?php class { nope {{{']);
+
+    $this->artisan('patrol')
+        ->expectsOutputToContain('app/Broken.php has syntax errors and was skipped.')
+        ->assertExitCode(0);
+
+    expect(patrolJson()['problems'])->toBe(['app/Broken.php has syntax errors and was skipped.']);
 });

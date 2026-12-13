@@ -3,10 +3,12 @@
 use MarcoKoepfli\LaravelPatrol\Enums\LaravelVersion;
 use MarcoKoepfli\LaravelPatrol\Enums\Severity;
 use MarcoKoepfli\LaravelPatrol\Patrol;
+use MarcoKoepfli\LaravelPatrol\Rules\AbstractRule;
 use MarcoKoepfli\LaravelPatrol\Rules\NoDebugStatements;
 use MarcoKoepfli\LaravelPatrol\Rules\NoEnvOutsideConfig;
 use MarcoKoepfli\LaravelPatrol\Rules\NoExit;
 use MarcoKoepfli\LaravelPatrol\Rules\UseBladeComponents;
+use MarcoKoepfli\LaravelPatrol\SourceFile;
 
 function patrol(array $files = [], array $config = []): Patrol
 {
@@ -146,3 +148,46 @@ it('can be narrowed down to single rules', function () {
     expect($rules)->toHaveCount(2)
         ->and($rules[0])->toBeInstanceOf(NoExit::class);
 });
+
+it('reports files it could not parse', function () {
+    $patrol = patrol([
+        'app/Broken.php' => '<?php class { nope {{{',
+        'app/Service.php' => '<?php dd(1);',
+    ]);
+
+    expect($patrol->run())->toHaveCount(1)
+        ->and($patrol->problems())->toBe(['app/Broken.php has syntax errors and was skipped.']);
+});
+
+it('keeps going when a rule throws', function () {
+    $patrol = patrol(
+        ['app/Service.php' => '<?php dd(1);'],
+        ['custom_rules' => [ExplodingRule::class]],
+    );
+
+    expect($patrol->run())->toHaveCount(1)
+        ->and($patrol->problems())->toBe(['Rule exploding failed on app/Service.php: boom']);
+});
+
+class ExplodingRule extends AbstractRule
+{
+    public function id(): string
+    {
+        return 'exploding';
+    }
+
+    public function description(): string
+    {
+        return 'Throws on every file.';
+    }
+
+    public function docsUrl(LaravelVersion $version): string
+    {
+        return $version->docsUrl('');
+    }
+
+    protected function checkPhp(SourceFile $file, array $ast): array
+    {
+        throw new RuntimeException('boom');
+    }
+}

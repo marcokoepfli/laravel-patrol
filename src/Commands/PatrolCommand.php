@@ -72,8 +72,8 @@ class PatrolCommand extends Command
 
         match ($format) {
             'json' => $this->renderJson($patrol, $results),
-            'github' => $this->renderGithub($results),
-            default => $this->renderText($results),
+            'github' => $this->renderGithub($patrol, $results),
+            default => $this->renderText($patrol, $results),
         };
 
         $failOn = Severity::tryFrom((string) $this->option('fail-on')) ?? Severity::Warning;
@@ -127,8 +127,12 @@ class PatrolCommand extends Command
         $this->newLine();
     }
 
-    private function renderText(ResultCollection $results): void
+    private function renderText(Patrol $patrol, ResultCollection $results): void
     {
+        foreach ($patrol->problems() as $problem) {
+            $this->components->warn($problem);
+        }
+
         if ($results->count() === 0) {
             $this->components->info('No violations found. Your app follows the Laravel way!');
 
@@ -169,15 +173,20 @@ class PatrolCommand extends Command
             'warnings' => $results->bySeverity(Severity::Warning)->count(),
             'info' => $results->bySeverity(Severity::Info)->count(),
             'results' => $results->toArray(),
+            'problems' => $patrol->problems(),
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
     }
 
     /**
      * Workflow commands that GitHub Actions turns into annotations on the pull request.
      */
-    private function renderGithub(ResultCollection $results): void
+    private function renderGithub(Patrol $patrol, ResultCollection $results): void
     {
         $escape = fn (string $value) => str_replace(['%', "\r", "\n"], ['%25', '%0D', '%0A'], $value);
+
+        foreach ($patrol->problems() as $problem) {
+            $this->line('::warning title=Patrol::'.$escape($problem));
+        }
 
         foreach ($results as $result) {
             /** @var Result $result */

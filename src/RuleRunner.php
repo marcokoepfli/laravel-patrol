@@ -3,9 +3,13 @@
 namespace MarcoKoepfli\LaravelPatrol;
 
 use MarcoKoepfli\LaravelPatrol\Contracts\Rule;
+use Throwable;
 
 class RuleRunner
 {
+    /** @var list<string> */
+    private array $problems = [];
+
     /**
      * @param  Rule[]  $rules
      * @param  string[]  $knownRuleIds
@@ -37,8 +41,12 @@ class RuleRunner
 
         // one file at a time, so only a single AST is in memory
         foreach ($this->context->files() as $file) {
+            if (! $file->isBlade() && $file->ast() === null) {
+                $this->problems[] = "{$file->relativePath} has syntax errors and was skipped.";
+            }
+
             foreach ($rules as $rule) {
-                foreach ($rule->check($file) as $result) {
+                foreach ($this->check($rule, $file) as $result) {
                     if (! $this->isSuppressed($result, $file)) {
                         $results[] = $result;
                     }
@@ -58,6 +66,32 @@ class RuleRunner
         $collection->merge($results);
 
         return $collection;
+    }
+
+    /**
+     * Things that kept Patrol from checking everything, like unparsable files.
+     *
+     * @return list<string>
+     */
+    public function problems(): array
+    {
+        return $this->problems;
+    }
+
+    /**
+     * A rule that blows up on one file should not take the whole run down.
+     *
+     * @return Result[]
+     */
+    private function check(Rule $rule, SourceFile $file): array
+    {
+        try {
+            return $rule->check($file);
+        } catch (Throwable $e) {
+            $this->problems[] = "Rule {$rule->id()} failed on {$file->relativePath}: {$e->getMessage()}";
+
+            return [];
+        }
     }
 
     /**

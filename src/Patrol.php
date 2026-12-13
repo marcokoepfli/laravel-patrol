@@ -18,6 +18,9 @@ class Patrol
 
     private bool $useBaseline = true;
 
+    /** @var list<string> */
+    private array $problems = [];
+
     /**
      * @param  array<string, mixed>  $config
      */
@@ -38,7 +41,9 @@ class Patrol
 
     public function run(): ResultCollection
     {
-        $results = $this->runner()->run();
+        $runner = $this->runner();
+        $results = $runner->run();
+        $this->problems = $runner->problems();
 
         return $this->useBaseline ? Baseline::load($this->baselinePath())->filter($results) : $results;
     }
@@ -66,6 +71,16 @@ class Patrol
     public function baselinePath(): string
     {
         return $this->basePath.'/'.($this->config['baseline'] ?? 'patrol-baseline.json');
+    }
+
+    /**
+     * Files or rules that could not be checked during the last run.
+     *
+     * @return list<string>
+     */
+    public function problems(): array
+    {
+        return $this->problems;
     }
 
     public function basePath(): string
