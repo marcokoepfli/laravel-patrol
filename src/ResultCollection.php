@@ -49,6 +49,18 @@ class ResultCollection implements Countable, IteratorAggregate
         return false;
     }
 
+    public function atLeast(Severity $severity): self
+    {
+        $collection = new self;
+        foreach ($this->results as $result) {
+            if ($result->severity->isAtLeast($severity)) {
+                $collection->add($result);
+            }
+        }
+
+        return $collection;
+    }
+
     public function bySeverity(Severity $severity): self
     {
         $collection = new self;

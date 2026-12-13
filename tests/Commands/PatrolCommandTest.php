@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\Artisan;
 use MarcoKoepfli\LaravelPatrol\Enums\LaravelVersion;
 use MarcoKoepfli\LaravelPatrol\Patrol;
 
@@ -124,8 +125,68 @@ class MultiController extends Controller
     ));
 
     $this->artisan('patrol --rule=no-env-outside-config')
+        ->expectsOutputToContain('1 rule ')
         ->expectsOutputToContain('env() called outside of config files')
+        ->doesntExpectOutputToContain('$request->validate()')
+        ->expectsOutputToContain('Found 1 violation(s)')
         ->assertExitCode(0);
+});
+
+it('applies the rule filter to json output', function () {
+    file_put_contents($this->tempDir.'/app/Http/Controllers/MultiController.php', '<?php
+namespace App\Http\Controllers;
+
+class MultiController extends Controller
+{
+    public function store(Request $request)
+    {
+        $key = env("APP_KEY");
+        $request->validate(["name" => "required"]);
+    }
+}');
+
+    $this->app->singleton(Patrol::class, fn () => new Patrol(
+        version: LaravelVersion::V12,
+        basePath: $this->tempDir,
+        config: ['preset' => 'recommended', 'paths' => ['app', 'config', 'routes'], 'exclude' => []],
+    ));
+
+    Artisan::call('patrol', ['--rule' => 'use-form-requests', '--format' => 'json']);
+    $output = json_decode(Artisan::output(), true);
+
+    expect($output['total'])->toBe(1)
+        ->and($output['results'][0]['rule'])->toBe('use-form-requests');
+});
+
+it('fails for an unknown rule', function () {
+    $this->app->singleton(Patrol::class, fn () => new Patrol(
+        version: LaravelVersion::V12,
+        basePath: $this->tempDir,
+        config: ['preset' => 'recommended', 'paths' => ['app'], 'exclude' => []],
+    ));
+
+    $this->artisan('patrol --rule=does-not-exist')
+        ->expectsOutputToContain('Rule [does-not-exist]')
+        ->assertExitCode(2);
+});
+
+it('exits non-zero when violations reach the --fail-on severity', function () {
+    file_put_contents($this->tempDir.'/app/Service.php', '<?php
+class Service {
+    public function getKey() {
+        return env("APP_KEY");
+    }
+}');
+
+    $this->app->singleton(Patrol::class, fn () => new Patrol(
+        version: LaravelVersion::V12,
+        basePath: $this->tempDir,
+        config: ['preset' => 'recommended', 'paths' => ['app'], 'exclude' => []],
+    ));
+
+    $this->artisan('patrol')->assertExitCode(0);
+    $this->artisan('patrol --fail-on=warning')->assertExitCode(1);
+    $this->artisan('patrol --fail-on=warning --format=json')->assertExitCode(1);
 });
 
 it('shows the correct Laravel version in header', function () {

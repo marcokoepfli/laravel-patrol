@@ -25,4 +25,18 @@ enum Severity: string
             self::Info => 'blue',
         };
     }
+
+    public function isAtLeast(self $other): bool
+    {
+        return $this->weight() >= $other->weight();
+    }
+
+    private function weight(): int
+    {
+        return match ($this) {
+            self::Error => 3,
+            self::Warning => 2,
+            self::Info => 1,
+        };
+    }
 }
