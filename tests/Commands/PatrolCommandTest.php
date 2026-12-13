@@ -33,13 +33,14 @@ it('passes on a clean project', function () {
 it('prints violations with rule id, suggestion and docs link', function () {
     usePatrol(['app/Service.php' => "<?php\nreturn env('APP_KEY');"]);
 
-    $this->artisan('patrol')
-        ->expectsOutputToContain('env() called outside of config files:2')
-        ->expectsOutputToContain('(no-env-outside-config)')
-        ->expectsOutputToContain('Move this env() call to a config file')
-        ->expectsOutputToContain('https://laravel.com/docs/13.x/configuration')
-        ->expectsOutputToContain('Found 1 violation: 1 error')
-        ->assertExitCode(1);
+    $exitCode = Artisan::call('patrol');
+
+    expect($exitCode)->toBe(1)
+        ->and(Artisan::output())
+        ->toContain('env() called outside of config files:2 (no-env-outside-config)')
+        ->toContain('Move this env() call to a config file')
+        ->toContain('https://laravel.com/docs/13.x/configuration')
+        ->toContain('Found 1 violation: 1 error');
 });
 
 it('hides info by default and shows it with --severity=info', function () {
