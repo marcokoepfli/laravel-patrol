@@ -119,3 +119,38 @@ it('allows disabling rules via config overrides', function () {
 
     cleanDir($tempDir);
 });
+
+it('can be narrowed down to a single rule', function () {
+    $patrol = new Patrol(
+        version: LaravelVersion::V12,
+        basePath: sys_get_temp_dir(),
+        config: ['preset' => 'strict'],
+    );
+
+    $rules = $patrol->only('no-raw-queries')->rules();
+
+    expect($rules)->toHaveCount(1)
+        ->and($rules[0]->id())->toBe('no-raw-queries');
+});
+
+it('respects excludes when no configured path exists', function () {
+    $tempDir = sys_get_temp_dir().'/patrol-test-'.uniqid();
+    mkdir($tempDir.'/vendor/acme', 0777, true);
+    mkdir($tempDir.'/src', 0777, true);
+
+    file_put_contents($tempDir.'/vendor/acme/Helper.php', '<?php env("FOO");');
+    file_put_contents($tempDir.'/src/Service.php', '<?php env("FOO");');
+
+    $patrol = new Patrol(
+        version: LaravelVersion::V12,
+        basePath: $tempDir,
+        config: ['preset' => 'relaxed', 'paths' => ['app'], 'exclude' => ['vendor']],
+    );
+
+    $results = $patrol->run();
+
+    expect($results)->toHaveCount(1)
+        ->and($results->all()[0]->file)->toBe('src/Service.php');
+
+    cleanDir($tempDir);
+});

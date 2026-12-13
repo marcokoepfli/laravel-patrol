@@ -22,7 +22,7 @@ class ProjectContext
         private readonly array $paths,
         private readonly array $exclude,
     ) {
-        $this->resolvedBasePath = realpath($this->basePath) ?: $this->basePath;
+        $this->resolvedBasePath = $this->normalize(realpath($this->basePath) ?: $this->basePath);
         $this->analyzer = new FileAnalyzer;
     }
 
@@ -57,11 +57,7 @@ class ProjectContext
             }
         }
 
-        if (empty($directories)) {
-            return $finder->in($this->basePath)->name('*.php');
-        }
-
-        $finder->in($directories);
+        $finder->in($directories ?: $this->basePath);
 
         foreach ($this->exclude as $excluded) {
             $finder->notPath($excluded);
@@ -114,8 +110,13 @@ class ProjectContext
      */
     public function relativePath(string $fullPath): string
     {
-        $resolved = realpath($fullPath) ?: $fullPath;
+        $resolved = $this->normalize(realpath($fullPath) ?: $fullPath);
 
         return ltrim(str_replace($this->resolvedBasePath, '', $resolved), '/');
+    }
+
+    private function normalize(string $path): string
+    {
+        return str_replace('\\', '/', $path);
     }
 }
