@@ -7,13 +7,12 @@ return [
     | Laravel Version
     |--------------------------------------------------------------------------
     |
-    | The Laravel version your application uses. Rules will be filtered
-    | based on this version, and documentation links will point to the
-    | correct version of the Laravel docs.
+    | Rules are filtered by this version and documentation links point to
+    | the matching docs. Leave it at null to detect the installed version.
     |
     */
 
-    'version' => 12,
+    'version' => null,
 
     /*
     |--------------------------------------------------------------------------

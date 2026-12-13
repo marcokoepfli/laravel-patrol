@@ -30,7 +30,7 @@ abstract class AbstractRule implements Rule
         Severity $severity = Severity::Warning,
         ?string $suggestion = null,
     ): Result {
-        $version = $this->currentVersion ?? LaravelVersion::V12;
+        $version = $this->currentVersion ?? LaravelVersion::latest();
 
         return new Result(
             ruleId: $this->id(),
