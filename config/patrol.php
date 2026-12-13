@@ -19,8 +19,9 @@ return [
     | Preset
     |--------------------------------------------------------------------------
     |
-    | Presets define which rules are enabled by default.
-    | Available: "strict", "recommended", "relaxed"
+    | "relaxed" only reports things that break or are dangerous in production,
+    | "recommended" adds the conventions most teams agree on, "strict" adds
+    | the opinionated ones. Run "php artisan patrol:rules" to see them all.
     |
     */
 
@@ -28,14 +29,15 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Rule Overrides
+    | Rules
     |--------------------------------------------------------------------------
     |
-    | Override the preset by enabling or disabling specific rules.
-    | Keys are rule class FQCNs, values are booleans.
+    | Turn single rules on or off, or pass options to them. Every rule
+    | accepts a "severity" option (error, warning, info).
     |
-    | Example:
-    | \MarcoKoepfli\LaravelPatrol\Rules\NoEnvOutsideConfig::class => false,
+    | \MarcoKoepfli\LaravelPatrol\Rules\NoExit::class => false,
+    | \MarcoKoepfli\LaravelPatrol\Rules\UseBladeComponents::class => true,
+    | \MarcoKoepfli\LaravelPatrol\Rules\UseFormRequests::class => ['max_inline_rules' => 6],
     |
     */
 
@@ -43,10 +45,11 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Paths to Scan
+    | Paths
     |--------------------------------------------------------------------------
     |
-    | Directories to scan, relative to your application's base path.
+    | Directories to scan, relative to the base path. Add your module or
+    | domain directories here if your code lives outside of "app".
     |
     */
 
@@ -57,15 +60,6 @@ return [
         'resources',
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Excluded Paths
-    |--------------------------------------------------------------------------
-    |
-    | Directories to exclude from scanning.
-    |
-    */
-
     'exclude' => [
         'vendor',
         'node_modules',
@@ -74,11 +68,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Baseline
+    |--------------------------------------------------------------------------
+    |
+    | Violations listed in this file are not reported. Create it with
+    | "php artisan patrol --generate-baseline" and commit it.
+    |
+    */
+
+    'baseline' => 'patrol-baseline.json',
+
+    /*
+    |--------------------------------------------------------------------------
     | Custom Rules
     |--------------------------------------------------------------------------
     |
-    | Register your own rule classes here. They must implement
-    | \MarcoKoepfli\LaravelPatrol\Contracts\Rule.
+    | Your own rule classes. Create one with "php artisan make:patrol-rule".
     |
     */
 

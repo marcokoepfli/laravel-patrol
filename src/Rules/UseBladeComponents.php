@@ -4,10 +4,12 @@ namespace MarcoKoepfli\LaravelPatrol\Rules;
 
 use MarcoKoepfli\LaravelPatrol\Enums\LaravelVersion;
 use MarcoKoepfli\LaravelPatrol\Enums\Severity;
-use MarcoKoepfli\LaravelPatrol\ProjectContext;
+use MarcoKoepfli\LaravelPatrol\SourceFile;
 
 class UseBladeComponents extends AbstractRule
 {
+    protected Severity $severity = Severity::Info;
+
     public function id(): string
     {
         return 'use-blade-components';
@@ -15,7 +17,7 @@ class UseBladeComponents extends AbstractRule
 
     public function description(): string
     {
-        return 'Prefer Blade components over @include directives.';
+        return 'Prefer Blade components over @include.';
     }
 
     public function docsUrl(LaravelVersion $version): string
@@ -23,49 +25,22 @@ class UseBladeComponents extends AbstractRule
         return $version->docsUrl('blade#components');
     }
 
-    public function check(ProjectContext $context): array
+    protected function checkBlade(SourceFile $file): array
     {
         $violations = [];
 
-        foreach ($context->filesIn('resources/views', '*.blade.php') as $file) {
-            $relativePath = $context->relativePath($file->getRealPath());
-            $contents = $file->getContents();
-            $lines = explode("\n", $contents);
-
-            foreach ($lines as $index => $line) {
-                $lineNumber = $index + 1;
-
-                // Check for @patrol-ignore on the line above or same line
-                if (str_contains($line, '@patrol-ignore')) {
-                    continue;
-                }
-                if ($index > 0 && str_contains($lines[$index - 1], '@patrol-ignore')) {
-                    continue;
-                }
-
-                // Match @include but not @includeIf, @includeWhen, @includeFirst
-                // which have different semantics and may be intentional
-                if (preg_match('/@include\s*\(/', $line) && ! preg_match('/@include(If|When|First|Unless)\s*\(/', $line)) {
-
-                    // Extract the view name for a better message
-                    $viewName = null;
-                    if (preg_match("/@include\s*\(\s*['\"]([^'\"]+)['\"]/", $line, $matches)) {
-                        $viewName = $matches[1];
-                    }
-
-                    $message = $viewName
-                        ? "@include('{$viewName}') found"
-                        : '@include directive found';
-
-                    $violations[] = $this->violation(
-                        message: $message,
-                        file: $relativePath,
-                        line: $lineNumber,
-                        severity: Severity::Info,
-                        suggestion: 'Consider using a Blade component (<x-component />) instead of @include for better encapsulation and type safety.',
-                    );
-                }
+        foreach ($file->bladeLines() as $index => $line) {
+            // @includeIf, @includeWhen & co. are conditional and usually intentional
+            if (! preg_match('/@include\s*\(\s*(?:[\'"]([^\'"]+)[\'"])?/', $line, $match)) {
+                continue;
             }
+
+            $violations[] = $this->violation(
+                isset($match[1]) ? "@include('{$match[1]}') found" : '@include directive found',
+                $file,
+                $index + 1,
+                'A Blade component (<x-name />) gives you props, slots and a clear interface.',
+            );
         }
 
         return $violations;

@@ -3,12 +3,14 @@
 namespace MarcoKoepfli\LaravelPatrol\Rules;
 
 use MarcoKoepfli\LaravelPatrol\Enums\LaravelVersion;
-use MarcoKoepfli\LaravelPatrol\ProjectContext;
+use MarcoKoepfli\LaravelPatrol\SourceFile;
 use PhpParser\Node;
 
 class UseResourceControllers extends AbstractRule
 {
-    private const ROUTE_METHODS = ['get', 'post', 'put', 'patch', 'delete'];
+    private const VERBS = ['get', 'post', 'put', 'patch', 'delete'];
+
+    private const RESOURCE_ACTIONS = ['index', 'create', 'store', 'show', 'edit', 'update', 'destroy'];
 
     public function id(): string
     {
@@ -17,7 +19,7 @@ class UseResourceControllers extends AbstractRule
 
     public function description(): string
     {
-        return 'Use Route::resource() instead of defining individual CRUD routes.';
+        return 'Use Route::resource() instead of registering every CRUD route by hand.';
     }
 
     public function docsUrl(LaravelVersion $version): string
@@ -25,84 +27,65 @@ class UseResourceControllers extends AbstractRule
         return $version->docsUrl('controllers#resource-controllers');
     }
 
-    public function check(ProjectContext $context): array
+    protected function checkPhp(SourceFile $file, array $ast): array
     {
+        if ($this->analyzer()->findStaticCalls($ast, 'Route') === []) {
+            return [];
+        }
+
+        $calls = [
+            ...$this->analyzer()->findStaticCalls($ast, 'Route', self::VERBS),
+            ...$this->analyzer()->findMethodCalls($ast, self::VERBS),
+        ];
+
+        $actions = [];
+
+        foreach ($calls as $call) {
+            [$controller, $action] = $this->controllerAction($call);
+
+            if (in_array($action, self::RESOURCE_ACTIONS, true)) {
+                $actions[$controller][$action] ??= $call->getStartLine();
+            }
+        }
+
         $violations = [];
-        $analyzer = $context->analyzer();
+        $min = (int) $this->option('min_actions', 4);
 
-        foreach ($context->filesIn('routes') as $file) {
-            $relativePath = $context->relativePath($file->getRealPath());
-            $code = $file->getContents();
-            $ast = $analyzer->parse($code);
-
-            if ($ast === null) {
+        foreach ($actions as $controller => $lines) {
+            if (count($lines) < $min) {
                 continue;
             }
 
-            // Collect controller references from individual route definitions
-            $controllerRoutes = [];
-
-            foreach (self::ROUTE_METHODS as $method) {
-                $calls = $analyzer->findStaticCalls($ast, 'Route', $method);
-
-                foreach ($calls as $call) {
-                    if ($this->shouldIgnore($call, $analyzer, $code)) {
-                        continue;
-                    }
-
-                    $controllerName = $this->extractControllerName($call);
-
-                    if ($controllerName !== null) {
-                        $controllerRoutes[$controllerName][] = [
-                            'method' => $method,
-                            'line' => $call->getStartLine(),
-                        ];
-                    }
-                }
-            }
-
-            // Flag controllers with 3+ individual route definitions
-            foreach ($controllerRoutes as $controller => $routes) {
-                if (count($routes) >= 3) {
-                    $methods = array_unique(array_column($routes, 'method'));
-                    $methodList = implode(', ', $methods);
-                    $firstLine = $routes[0]['line'];
-
-                    $violations[] = $this->violation(
-                        message: "{$controller} has ".count($routes)." individual route definitions ({$methodList})",
-                        file: $relativePath,
-                        line: $firstLine,
-                        suggestion: "Consider using Route::resource() or Route::apiResource() for {$controller}.",
-                    );
-                }
-            }
+            $violations[] = $this->violation(
+                "{$controller} registers ".implode(', ', array_keys($lines)).' as separate routes',
+                $file,
+                min($lines),
+                "Use Route::resource() or Route::apiResource() for {$controller}, with only() or except() if needed.",
+            );
         }
 
         return $violations;
     }
 
     /**
-     * Extract the controller class name from a Route::method() call.
+     * @return array{?string, ?string}
      */
-    private function extractControllerName(Node\Expr\StaticCall $call): ?string
+    private function controllerAction(Node\Expr\CallLike $call): array
     {
-        // Pattern: Route::get('/path', [Controller::class, 'method'])
-        if (count($call->args) >= 2) {
-            $action = $call->args[1]->value ?? null;
+        $action = $call->getArgs()[1]->value ?? null;
 
-            if ($action instanceof Node\Expr\Array_ && count($action->items) >= 1) {
-                $arrayItem = $action->items[0];
-                $firstItem = $arrayItem->value;
-
-                if ($firstItem instanceof Node\Expr\ClassConstFetch
-                    && $firstItem->class instanceof Node\Name
-                    && $firstItem->name instanceof Node\Identifier
-                    && $firstItem->name->name === 'class') {
-                    return $firstItem->class->getLast();
-                }
-            }
+        if (! $action instanceof Node\Expr\Array_ || count($action->items) !== 2) {
+            return [null, null];
         }
 
-        return null;
+        [$controller, $method] = [$action->items[0]->value, $action->items[1]->value];
+
+        if ($controller instanceof Node\Expr\ClassConstFetch
+            && $controller->class instanceof Node\Name
+            && $method instanceof Node\Scalar\String_) {
+            return [$controller->class->getLast(), $method->value];
+        }
+
+        return [null, null];
     }
 }

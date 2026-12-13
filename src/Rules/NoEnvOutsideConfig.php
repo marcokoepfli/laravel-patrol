@@ -3,10 +3,15 @@
 namespace MarcoKoepfli\LaravelPatrol\Rules;
 
 use MarcoKoepfli\LaravelPatrol\Enums\LaravelVersion;
-use MarcoKoepfli\LaravelPatrol\ProjectContext;
+use MarcoKoepfli\LaravelPatrol\Enums\Severity;
+use MarcoKoepfli\LaravelPatrol\SourceFile;
 
 class NoEnvOutsideConfig extends AbstractRule
 {
+    private const SUGGESTION = 'Move this env() call to a config file and use config() to retrieve the value.';
+
+    protected Severity $severity = Severity::Error;
+
     public function id(): string
     {
         return 'no-env-outside-config';
@@ -14,47 +19,38 @@ class NoEnvOutsideConfig extends AbstractRule
 
     public function description(): string
     {
-        return 'The env() function should only be used in config files. Use config() everywhere else.';
+        return 'env() returns null once the config is cached. Only call it in config files.';
     }
 
     public function docsUrl(LaravelVersion $version): string
     {
-        return $version->docsUrl('configuration#accessing-configuration-values');
+        return $version->docsUrl('configuration#configuration-caching');
     }
 
-    public function check(ProjectContext $context): array
+    protected function checkPhp(SourceFile $file, array $ast): array
+    {
+        foreach ((array) $this->option('config_paths', ['config']) as $path) {
+            if ($file->isIn($path)) {
+                return [];
+            }
+        }
+
+        $violations = [];
+
+        foreach ($this->analyzer()->findFunctionCalls($ast, 'env') as $call) {
+            $violations[] = $this->violation('env() called outside of config files', $file, $call, self::SUGGESTION);
+        }
+
+        return $violations;
+    }
+
+    protected function checkBlade(SourceFile $file): array
     {
         $violations = [];
-        $analyzer = $context->analyzer();
 
-        foreach ($context->phpFiles() as $file) {
-            $relativePath = $context->relativePath($file->getRealPath());
-
-            // env() is expected in config files
-            if (str_starts_with($relativePath, 'config/')) {
-                continue;
-            }
-
-            $code = $file->getContents();
-            $ast = $analyzer->parse($code);
-
-            if ($ast === null) {
-                continue;
-            }
-
-            $envCalls = $analyzer->findFunctionCalls($ast, 'env');
-
-            foreach ($envCalls as $call) {
-                if ($this->shouldIgnore($call, $analyzer, $code)) {
-                    continue;
-                }
-
-                $violations[] = $this->violation(
-                    message: 'env() called outside of config files',
-                    file: $relativePath,
-                    line: $call->getStartLine(),
-                    suggestion: 'Move this env() call to a config file and use config() to retrieve the value.',
-                );
+        foreach ($file->bladeLines() as $index => $line) {
+            if (preg_match('/(?<![\w>:$@])env\s*\(/', $line)) {
+                $violations[] = $this->violation('env() called in a Blade view', $file, $index + 1, self::SUGGESTION);
             }
         }
 

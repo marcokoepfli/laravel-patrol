@@ -7,6 +7,9 @@ use Orchestra\Testbench\TestCase as Orchestra;
 
 class TestCase extends Orchestra
 {
+    /** @var list<string> */
+    public static array $projects = [];
+
     protected function getPackageProviders($app)
     {
         return [
