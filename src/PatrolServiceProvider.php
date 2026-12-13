@@ -2,7 +2,9 @@
 
 namespace MarcoKoepfli\LaravelPatrol;
 
+use MarcoKoepfli\LaravelPatrol\Commands\MakeRuleCommand;
 use MarcoKoepfli\LaravelPatrol\Commands\PatrolCommand;
+use MarcoKoepfli\LaravelPatrol\Commands\RulesCommand;
 use MarcoKoepfli\LaravelPatrol\Enums\LaravelVersion;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
@@ -14,12 +16,12 @@ class PatrolServiceProvider extends PackageServiceProvider
         $package
             ->name('patrol')
             ->hasConfigFile()
-            ->hasCommand(PatrolCommand::class);
+            ->hasCommands([PatrolCommand::class, RulesCommand::class, MakeRuleCommand::class]);
     }
 
     public function registeringPackage(): void
     {
-        $this->app->singleton(Patrol::class, function ($app) {
+        $this->app->bind(Patrol::class, function ($app) {
             $config = config('patrol', []);
             $version = LaravelVersion::fromFramework((string) ($config['version'] ?? $app->version()));
 

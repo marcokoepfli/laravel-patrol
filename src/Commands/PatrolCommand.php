@@ -4,45 +4,109 @@ namespace MarcoKoepfli\LaravelPatrol\Commands;
 
 use Composer\InstalledVersions;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Str;
+use MarcoKoepfli\LaravelPatrol\Baseline;
 use MarcoKoepfli\LaravelPatrol\Enums\Severity;
 use MarcoKoepfli\LaravelPatrol\Patrol;
+use MarcoKoepfli\LaravelPatrol\Result;
 use MarcoKoepfli\LaravelPatrol\ResultCollection;
 
 class PatrolCommand extends Command
 {
     protected $signature = 'patrol
-        {--rule= : Run a specific rule by ID}
+        {paths?* : Only report violations in these files or directories}
+        {--rule=* : Only run the given rule IDs}
         {--severity=warning : Minimum severity to report (error, warning, info)}
-        {--fail-on=error : Minimum severity that causes a non-zero exit code (error, warning, info)}
-        {--format=text : Output format (text, json)}';
+        {--fail-on=warning : Minimum severity that causes a non-zero exit code (error, warning, info)}
+        {--format=text : Output format (text, json, github)}
+        {--dirty : Only report violations in files with uncommitted changes}
+        {--generate-baseline : Write all current violations to the baseline file}
+        {--no-baseline : Ignore the baseline file}';
 
-    protected $description = 'Check your Laravel application follows conventions and best practices';
+    protected $description = 'Check that your application follows Laravel conventions';
 
     public function handle(Patrol $patrol): int
     {
-        $rule = $this->option('rule');
+        $rules = $this->option('rule');
 
-        if ($rule && $patrol->only($rule)->rules() === []) {
-            $this->components->error("Rule [{$rule}] is not enabled or does not exist.");
+        if ($rules && $patrol->only($rules)->rules() === []) {
+            $this->components->error('None of the given rules is enabled: '.implode(', ', $rules));
 
             return self::INVALID;
         }
 
-        $json = $this->option('format') === 'json';
+        $minimum = Severity::tryFrom((string) $this->option('severity')) ?? Severity::Warning;
 
-        if (! $json) {
+        if ($this->option('generate-baseline')) {
+            $count = Baseline::write($patrol->baselinePath(), $patrol->withoutBaseline()->run()->atLeast($minimum));
+
+            $this->components->info("Baseline with {$count} ".Str::plural('violation', $count).' written to '.basename($patrol->baselinePath()).'.');
+
+            return self::SUCCESS;
+        }
+
+        if ($this->option('no-baseline')) {
+            $patrol->withoutBaseline();
+        }
+
+        $paths = $this->paths($patrol);
+
+        if ($paths === null) {
+            $this->components->error('Could not read the changed files from git.');
+
+            return self::INVALID;
+        }
+
+        $format = $this->option('format');
+
+        if ($format === 'text') {
             $this->renderHeader($patrol);
         }
 
-        $minimum = Severity::tryFrom((string) $this->option('severity')) ?? Severity::Warning;
         $results = $patrol->run()->atLeast($minimum);
 
-        $json ? $this->renderJson($patrol, $results) : $this->renderText($results);
+        if ($paths !== [] || $this->option('dirty')) {
+            $results = $results->inPaths($paths);
+        }
 
-        $failOn = Severity::tryFrom((string) $this->option('fail-on')) ?? Severity::Error;
+        match ($format) {
+            'json' => $this->renderJson($patrol, $results),
+            'github' => $this->renderGithub($results),
+            default => $this->renderText($results),
+        };
+
+        $failOn = Severity::tryFrom((string) $this->option('fail-on')) ?? Severity::Warning;
 
         return $results->atLeast($failOn)->count() > 0 ? self::FAILURE : self::SUCCESS;
+    }
+
+    /**
+     * @return list<string>|null
+     */
+    private function paths(Patrol $patrol): ?array
+    {
+        $basePath = str_replace('\\', '/', $patrol->basePath());
+
+        $paths = array_map(
+            fn (string $path) => ltrim(Str::after(str_replace('\\', '/', $path), $basePath), './'),
+            $this->argument('paths'),
+        );
+
+        if (! $this->option('dirty')) {
+            return $paths;
+        }
+
+        $changed = Process::path($patrol->basePath())->run('git diff --name-only --relative HEAD');
+        $untracked = Process::path($patrol->basePath())->run('git ls-files --others --exclude-standard');
+
+        if ($changed->failed() || $untracked->failed()) {
+            return null;
+        }
+
+        $dirty = preg_split('/\R/', trim($changed->output()."\n".$untracked->output()), -1, PREG_SPLIT_NO_EMPTY);
+
+        return array_merge($paths, $dirty ?: []);
     }
 
     private function renderHeader(Patrol $patrol): void
@@ -79,7 +143,7 @@ class PatrolCommand extends Command
                 $label = $result->severity->label();
 
                 $location = $result->line ? ":{$result->line}" : '';
-                $this->line("  <fg={$color}>[{$label}]</> {$result->message}{$location}");
+                $this->line("  <fg={$color}>[{$label}]</> {$result->message}{$location} <fg=gray>({$result->ruleId})</>");
 
                 if ($result->suggestion) {
                     $this->line("         <fg=gray>{$result->suggestion}</>");
@@ -108,6 +172,33 @@ class PatrolCommand extends Command
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
     }
 
+    /**
+     * Workflow commands that GitHub Actions turns into annotations on the pull request.
+     */
+    private function renderGithub(ResultCollection $results): void
+    {
+        $escape = fn (string $value) => str_replace(['%', "\r", "\n"], ['%25', '%0D', '%0A'], $value);
+
+        foreach ($results as $result) {
+            /** @var Result $result */
+            $level = match ($result->severity) {
+                Severity::Error => 'error',
+                Severity::Warning => 'warning',
+                Severity::Info => 'notice',
+            };
+
+            $properties = array_filter([
+                'file' => $result->file,
+                'line' => $result->line,
+                'title' => "Patrol: {$result->ruleId}",
+            ]);
+
+            $properties = implode(',', array_map(fn ($value, $key) => "{$key}={$value}", $properties, array_keys($properties)));
+
+            $this->line("::{$level} {$properties}::".$escape(trim("{$result->message}. {$result->suggestion}")));
+        }
+    }
+
     private function renderSummary(ResultCollection $results): void
     {
         $errors = $results->bySeverity(Severity::Error)->count();
@@ -116,15 +207,15 @@ class PatrolCommand extends Command
 
         $parts = [];
         if ($errors > 0) {
-            $parts[] = "<fg=red>{$errors} error(s)</>";
+            $parts[] = "<fg=red>{$errors} ".Str::plural('error', $errors).'</>';
         }
         if ($warnings > 0) {
-            $parts[] = "<fg=yellow>{$warnings} warning(s)</>";
+            $parts[] = "<fg=yellow>{$warnings} ".Str::plural('warning', $warnings).'</>';
         }
         if ($info > 0) {
             $parts[] = "<fg=blue>{$info} info</>";
         }
 
-        $this->components->error("Found {$results->count()} violation(s): ".implode(', ', $parts));
+        $this->components->error("Found {$results->count()} ".Str::plural('violation', $results->count()).': '.implode(', ', $parts));
     }
 }
