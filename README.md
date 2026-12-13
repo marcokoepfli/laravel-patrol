@@ -22,7 +22,7 @@ Every violation includes:
 
 ## Installation
 
-Requires PHP 8.3+ and Laravel 11, 12 or 13.
+Requires PHP 8.3+ and Laravel 12 or 13. Laravel 11 can still be installed, but it is end of life and no longer tested.
 
 ```bash
 composer require --dev marcokoepfli/laravel-patrol
