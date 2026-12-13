@@ -1,6 +1,6 @@
 <?php
 
-use MarcoKoepfli\LaravelPatrol\Rules\NoBusinessLogicInControllers;
+use MarcoKoepfli\LaravelPatrol\Rules\NoFatControllers;
 use MarcoKoepfli\LaravelPatrol\Rules\NoUnvalidatedMassAssignment;
 use MarcoKoepfli\LaravelPatrol\Rules\UseFormRequests;
 
@@ -69,7 +69,7 @@ it('only looks at controllers, wherever they live', function () {
 it('reports controller methods with too many statements', function () {
     $statements = str_repeat("        \$total += 1;\n", 11);
 
-    $results = inspect(NoBusinessLogicInControllers::class, [
+    $results = inspect(NoFatControllers::class, [
         'app/Http/Controllers/UserController.php' => controller("
     public function __construct()
     {
@@ -94,7 +94,7 @@ it('reports controller methods with too many statements', function () {
 });
 
 it('counts nested statements', function () {
-    $results = inspect(NoBusinessLogicInControllers::class, [
+    $results = inspect(NoFatControllers::class, [
         'app/Http/Controllers/UserController.php' => controller('
     public function store()
     {

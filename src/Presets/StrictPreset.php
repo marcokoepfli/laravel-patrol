@@ -2,10 +2,10 @@
 
 namespace MarcoKoepfli\LaravelPatrol\Presets;
 
-use MarcoKoepfli\LaravelPatrol\Rules\NoBusinessLogicInControllers;
 use MarcoKoepfli\LaravelPatrol\Rules\NoDebugStatements;
 use MarcoKoepfli\LaravelPatrol\Rules\NoEnvOutsideConfig;
 use MarcoKoepfli\LaravelPatrol\Rules\NoExit;
+use MarcoKoepfli\LaravelPatrol\Rules\NoFatControllers;
 use MarcoKoepfli\LaravelPatrol\Rules\NoQueriesInBlade;
 use MarcoKoepfli\LaravelPatrol\Rules\NoRawSqlInterpolation;
 use MarcoKoepfli\LaravelPatrol\Rules\NoStringRouteActions;
@@ -34,7 +34,7 @@ class StrictPreset implements Preset
             NoSuperglobals::class,
             NoUnvalidatedMassAssignment::class,
             UseFormRequests::class,
-            NoBusinessLogicInControllers::class,
+            NoFatControllers::class,
             NoUnguardedModels::class,
             PreventLazyLoading::class,
             UseAttributeAccessors::class,

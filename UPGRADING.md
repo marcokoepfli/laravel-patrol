@@ -13,6 +13,7 @@
 - **`no-env-outside-config` is an error** and also looks at Blade views.
 - **New rules in `recommended`:** `no-debug-statements`, `no-unescaped-request-data`, `no-raw-sql-interpolation`, `no-unvalidated-mass-assignment`, `no-queries-in-blade`, `no-string-route-actions`, `no-superglobals`, `no-exit`.
 - **`use-resource-controllers` moved to `strict`.**
+- **`no-business-logic-in-controllers` is now `no-fat-controllers`** (`NoFatControllers`). It always just counted statements, the new name says so. Update the class in your config and any `@patrol-ignore` comments that name it.
 - A `// @patrol-ignore` at the end of a line no longer silences the line below it.
 
 ### Config

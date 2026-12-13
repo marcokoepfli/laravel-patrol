@@ -39,7 +39,7 @@ The `recommended` preset is on by default. `relaxed` only contains the errors, `
 | `no-exit` | warning | recommended | `exit` and `die` outside of console commands |
 | `use-form-requests` | warning | recommended | Inline validation with more than 4 rules in a controller |
 | `use-resource-controllers` | warning | strict | 4 or more CRUD routes for one controller registered by hand |
-| `no-business-logic-in-controllers` | warning | strict | Controller methods with more than 10 statements |
+| `no-fat-controllers` | warning | strict | Controller methods with more than 10 statements |
 | `no-unguarded-models` | warning | strict | `$guarded = []` and `Model::unguard()` |
 | `prevent-lazy-loading` | info | strict | Neither `Model::shouldBeStrict()` nor `preventLazyLoading()` is set up |
 | `use-attribute-accessors` | info | strict | `getFooAttribute()` / `setFooAttribute()` instead of `Attribute::make()` |
@@ -141,7 +141,7 @@ Rule options:
 | `NoEnvOutsideConfig` | `config_paths` | `['config']` |
 | `UseFormRequests` | `max_inline_rules` | `4` |
 | `UseResourceControllers` | `min_actions` | `4` |
-| `NoBusinessLogicInControllers` | `max_statements` | `10` |
+| `NoFatControllers` | `max_statements` | `10` |
 
 ## Writing your own rules
 

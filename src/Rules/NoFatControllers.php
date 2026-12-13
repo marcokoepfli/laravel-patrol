@@ -5,16 +5,16 @@ namespace MarcoKoepfli\LaravelPatrol\Rules;
 use MarcoKoepfli\LaravelPatrol\Enums\LaravelVersion;
 use MarcoKoepfli\LaravelPatrol\SourceFile;
 
-class NoBusinessLogicInControllers extends AbstractRule
+class NoFatControllers extends AbstractRule
 {
     public function id(): string
     {
-        return 'no-business-logic-in-controllers';
+        return 'no-fat-controllers';
     }
 
     public function description(): string
     {
-        return 'Keep controller methods short and move business logic into actions or services.';
+        return 'Long controller methods are a sign that logic belongs in an action or service class.';
     }
 
     public function docsUrl(LaravelVersion $version): string
