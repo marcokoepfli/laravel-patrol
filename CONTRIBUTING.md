@@ -11,22 +11,22 @@ If you find a bug, please open an issue with:
 
 ## Adding Rules
 
-The best way to contribute is by adding new rules. Every rule must:
+New rules are the best way to contribute. Before you start, check that the rule clears the bar:
 
-1. Implement `MarcoKoepfli\LaravelPatrol\Contracts\Rule`
-2. Extend `MarcoKoepfli\LaravelPatrol\Rules\AbstractRule` for helpers
-3. Use AST parsing via `FileAnalyzer` (no regex for PHP files)
-4. Include a `docsUrl()` pointing to the relevant Laravel docs
-5. Provide an actionable `suggestion` in every violation
-6. Have full test coverage including edge cases
+- It points at something that breaks or is dangerous in production, or
+- the Laravel docs explicitly recommend the alternative. Link that section in `docsUrl()`.
 
-### Rule checklist
+Pure matters of taste can still go in, but only into the `strict` preset.
 
-- [ ] Rule class in `src/Rules/`
-- [ ] Tests in `tests/Rules/` with edge cases
-- [ ] Added to relevant Presets
-- [ ] `@patrol-ignore` support works
-- [ ] No false positives on common patterns
+A rule should:
+
+1. Extend `MarcoKoepfli\LaravelPatrol\Rules\AbstractRule`
+2. Work on the AST for PHP files (`checkPhp()`), not on regular expressions
+3. Give an actionable `suggestion` with every violation
+4. Come with tests in `tests/Rules/`, including the cases it must not report
+5. Be added to the right preset. New rules go into `strict` first and move to `recommended` with the next major version, so a minor update never breaks someone's build
+
+Please run a new rule against a real application or two before opening the PR. False positives are what makes people turn a linter off.
 
 ## Development Setup
 

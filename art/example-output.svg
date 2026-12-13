@@ -29,7 +29,7 @@
 
   <!-- $ command -->
   <text x="20" y="46">
-    <tspan class="gray">$ </tspan><tspan class="white">php artisan patrol --severity=info</tspan>
+    <tspan class="gray">$ </tspan><tspan class="white">php artisan patrol</tspan>
   </text>
 
   <!-- PATROL block letters as rects (same as logo.svg) -->
@@ -67,7 +67,7 @@
 
   <!-- Version line -->
   <text x="20" y="160">
-    <tspan class="white">  </tspan><tspan class="whitebold">v1.0</tspan><tspan class="darkgray"> · </tspan><tspan class="red">Laravel 12</tspan><tspan class="darkgray"> · </tspan><tspan class="whitebold">4 rules</tspan><tspan class="darkgray"> · </tspan><tspan style="fill:#FF6F61">the Laravel way</tspan>
+    <tspan class="white">  </tspan><tspan class="whitebold">v2.0.0</tspan><tspan class="darkgray"> · </tspan><tspan class="red">Laravel 13</tspan><tspan class="darkgray"> · </tspan><tspan class="whitebold">10 rules</tspan><tspan class="darkgray"> · </tspan><tspan style="fill:#FF6F61">the Laravel way</tspan>
   </text>
 
   <!-- File 1 header -->
@@ -77,17 +77,17 @@
 
   <!-- Violation 1 -->
   <text x="20" y="206">
-    <tspan class="white">  </tspan><tspan class="yellow">[WARNING]</tspan><tspan class="white"> env() called outside of config files</tspan><tspan class="gray">:11</tspan>
+    <tspan class="white">  </tspan><tspan class="redbold">[ERROR]</tspan><tspan class="white"> env() called outside of config files</tspan><tspan class="gray">:11 (no-env-outside-config)</tspan>
   </text>
-  <text x="20" y="222" class="gray">           Move this env() call to a config file and use config() to retrieve the value.</text>
-  <text x="20" y="238" class="darkgray">           Docs: https://laravel.com/docs/12.x/configuration#accessing-configuration-values</text>
+  <text x="20" y="222" class="gray" xml:space="preserve">         Move this env() call to a config file and use config() to retrieve the value.</text>
+  <text x="20" y="238" class="darkgray" xml:space="preserve">         Docs: https://laravel.com/docs/13.x/configuration#configuration-caching</text>
 
   <!-- Violation 2 -->
   <text x="20" y="258">
-    <tspan class="white">  </tspan><tspan class="yellow">[WARNING]</tspan><tspan class="white"> Inline validation: $request-&gt;validate()</tspan><tspan class="gray">:12</tspan>
+    <tspan class="white">  </tspan><tspan class="yellow">[WARNING]</tspan><tspan class="white"> All request input passed to create()</tspan><tspan class="gray">:12 (no-unvalidated-mass-assignment)</tspan>
   </text>
-  <text x="20" y="274" class="gray">           Extract validation to a Form Request class using: php artisan make:request</text>
-  <text x="20" y="290" class="darkgray">           Docs: https://laravel.com/docs/12.x/validation#form-request-validation</text>
+  <text x="20" y="274" class="gray" xml:space="preserve">         Use $request-&gt;validated(), or pick the fields with $request-&gt;safe()-&gt;only().</text>
+  <text x="20" y="290" class="darkgray" xml:space="preserve">         Docs: https://laravel.com/docs/13.x/validation#working-with-validated-input</text>
 
   <!-- File 2 header -->
   <text x="20" y="316">
@@ -96,21 +96,21 @@
 
   <!-- Violation 3 -->
   <text x="20" y="334">
-    <tspan class="white">  </tspan><tspan class="yellow">[WARNING]</tspan><tspan class="white"> env() called outside of config files</tspan><tspan class="gray">:11</tspan>
+    <tspan class="white">  </tspan><tspan class="redbold">[ERROR]</tspan><tspan class="white"> Debug statement: dd()</tspan><tspan class="gray">:11 (no-debug-statements)</tspan>
   </text>
-  <text x="20" y="350" class="gray">           Move this env() call to a config file and use config() to retrieve the value.</text>
-  <text x="20" y="366" class="darkgray">           Docs: https://laravel.com/docs/12.x/configuration#accessing-configuration-values</text>
+  <text x="20" y="350" class="gray" xml:space="preserve">         Remove it before committing.</text>
+  <text x="20" y="366" class="darkgray" xml:space="preserve">         Docs: https://laravel.com/docs/13.x/helpers#method-dd</text>
 
   <!-- Violation 4 -->
   <text x="20" y="386">
-    <tspan class="white">  </tspan><tspan class="blue">[INFO]</tspan><tspan class="white"> Raw database query: DB::select()</tspan><tspan class="gray">:12</tspan>
+    <tspan class="white">  </tspan><tspan class="yellow">[WARNING]</tspan><tspan class="white"> Variable inside raw SQL in whereRaw()</tspan><tspan class="gray">:12 (no-raw-sql-interpolation)</tspan>
   </text>
-  <text x="20" y="402" class="gray">         Consider using Eloquent models and relationships instead of raw queries.</text>
-  <text x="20" y="418" class="darkgray">         Docs: https://laravel.com/docs/12.x/eloquent</text>
+  <text x="20" y="402" class="gray" xml:space="preserve">         Bind values with ? placeholders. Column names cannot be bound, never take them from user input.</text>
+  <text x="20" y="418" class="darkgray" xml:space="preserve">         Docs: https://laravel.com/docs/13.x/queries#raw-expressions</text>
 
   <!-- Summary bar -->
   <rect x="16" y="438" width="788" height="28" rx="6" fill="#da3633" opacity="0.12"/>
   <text x="20" y="457">
-    <tspan class="white">   </tspan><tspan class="redbold">ERROR</tspan><tspan class="white">  Found 4 violation(s): </tspan><tspan class="yellow">3 warning(s)</tspan><tspan class="white">, </tspan><tspan class="blue">1 info</tspan><tspan class="white">.</tspan>
+    <tspan class="white">   </tspan><tspan class="redbold">ERROR</tspan><tspan class="white">  Found 4 violations: </tspan><tspan class="redbold">2 errors</tspan><tspan class="white">, </tspan><tspan class="yellow">2 warnings</tspan><tspan class="white">.</tspan>
   </text>
 </svg>
