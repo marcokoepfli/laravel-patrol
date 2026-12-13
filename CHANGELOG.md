@@ -2,6 +2,12 @@
 
 All notable changes to `laravel-patrol` will be documented in this file.
 
+## v1.1.1 - 2026-12-13
+
+### Fixed
+
+- Allow `symfony/finder` 8. A fresh Laravel 13 app ships with Symfony 8, so `composer require` failed on v1.1.0
+
 ## v1.1.0 - 2026-12-13
 
 ### Added
