@@ -10,7 +10,7 @@ Requires Laravel 12 or 13. Upgrading from 1.x? Read [UPGRADING.md](https://githu
 
 ### Added
 
-- 10 new rules: `no-debug-statements`, `no-unescaped-request-data`, `no-raw-sql-interpolation`, `no-unvalidated-mass-assignment`, `no-queries-in-blade`, `no-string-route-actions`, `no-superglobals`, `no-exit`, `no-unguarded-models`, `prevent-lazy-loading`, plus `use-attribute-accessors`
+- 11 new rules: `no-debug-statements`, `no-unescaped-request-data`, `no-raw-sql-interpolation`, `no-unvalidated-mass-assignment`, `no-queries-in-blade`, `no-string-route-actions`, `no-superglobals`, `no-exit`, `no-unguarded-models`, `prevent-lazy-loading` and `use-attribute-accessors`
 - Baseline: `php artisan patrol --generate-baseline` accepts the current state, only new violations are reported afterwards
 - `--dirty` and path arguments to check only what you touched
 - `--format=github` for annotations on pull requests
