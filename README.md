@@ -22,6 +22,8 @@ Every violation includes:
 
 ## Installation
 
+Requires PHP 8.3+ and Laravel 11, 12 or 13.
+
 ```bash
 composer require --dev marcokoepfli/laravel-patrol
 ```
@@ -40,34 +42,9 @@ php artisan patrol
 
 Example output:
 
-```
-  ██████╗  █████╗ ████████╗██████╗  ██████╗ ██╗
-  ██╔══██╗██╔══██╗╚══██╔══╝██╔══██╗██╔═══██╗██║
-  ██████╔╝███████║   ██║   ██████╔╝██║   ██║██║
-  ██╔═══╝ ██╔══██║   ██║   ██╔══██╗██║   ██║██║
-  ██║     ██║  ██║   ██║   ██║  ██║╚██████╔╝███████╗
-  ╚═╝     ╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝ ╚═════╝ ╚══════╝
-
-  v1.0 · Laravel 12 · 4 rules · the Laravel way
-
-  app/Http/Controllers/UserController.php ....................................
-  [WARNING] env() called outside of config files:11
-           Move this env() call to a config file and use config() to retrieve the value.
-           Docs: https://laravel.com/docs/12.x/configuration#accessing-configuration-values
-  [WARNING] Inline validation: $request->validate():12
-           Extract validation to a Form Request class using: php artisan make:request
-           Docs: https://laravel.com/docs/12.x/validation#form-request-validation
-
-  app/Services/ReportService.php .............................................
-  [WARNING] env() called outside of config files:11
-           Move this env() call to a config file and use config() to retrieve the value.
-           Docs: https://laravel.com/docs/12.x/configuration#accessing-configuration-values
-  [INFO] Raw database query: DB::select():12
-         Consider using Eloquent models and relationships instead of raw queries.
-         Docs: https://laravel.com/docs/12.x/eloquent
-
-  Found 4 violation(s): 3 warning(s), 1 info
-```
+<p align="center">
+    <img src="art/example-output.svg" width="750" alt="Laravel Patrol Example Output">
+</p>
 
 ### Options
 
@@ -80,6 +57,18 @@ php artisan patrol --rule=no-env-outside-config
 
 # JSON output for CI pipelines
 php artisan patrol --format=json
+
+# Fail the build on warnings (default: only on errors)
+php artisan patrol --fail-on=warning
+```
+
+### CI
+
+Patrol exits with a non-zero code as soon as a violation reaches the `--fail-on` severity:
+
+```yaml
+- name: Patrol
+  run: php artisan patrol --fail-on=warning
 ```
 
 ## Configuration
@@ -87,7 +76,7 @@ php artisan patrol --format=json
 ```php
 // config/patrol.php
 return [
-    'version' => 12,           // Your Laravel version (11, 12)
+    'version' => null,         // 11, 12 or 13. null detects the installed version
     'preset' => 'recommended', // 'strict', 'recommended', 'relaxed'
     'rules' => [],             // Override individual rules (FQCN => bool)
     'paths' => ['app', 'routes', 'config', 'resources'],
