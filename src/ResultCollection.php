@@ -61,6 +61,27 @@ class ResultCollection implements Countable, IteratorAggregate
         return $collection;
     }
 
+    /**
+     * @param  string[]  $paths  Files or directories relative to the base path.
+     */
+    public function inPaths(array $paths): self
+    {
+        $collection = new self;
+        foreach ($this->results as $result) {
+            foreach ($paths as $path) {
+                $path = rtrim($path, '/');
+
+                if ($result->file === $path || str_starts_with((string) $result->file, $path.'/')) {
+                    $collection->add($result);
+
+                    break;
+                }
+            }
+        }
+
+        return $collection;
+    }
+
     public function bySeverity(Severity $severity): self
     {
         $collection = new self;

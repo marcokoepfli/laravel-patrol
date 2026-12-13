@@ -9,162 +9,176 @@
     <a href="https://packagist.org/packages/marcokoepfli/laravel-patrol"><img src="https://img.shields.io/packagist/dt/marcokoepfli/laravel-patrol.svg?style=flat-square" alt="Total Downloads"></a>
 </p>
 
-An opinionated linter that patrols your Laravel app for convention violations. It checks if your code follows "the Laravel way" based on official Laravel documentation and provides actionable improvement suggestions with links to the relevant docs.
-
-## Why Patrol?
-
-Tools like Larastan catch type errors. Pint fixes code style. **Patrol checks if you're actually using Laravel the way it was designed** — Form Requests instead of inline validation, config() instead of env(), Eloquent instead of raw queries, and more.
-
-Every violation includes:
-- A clear message explaining what's wrong
-- A suggestion for how to fix it
-- A link to the relevant Laravel docs section
-
-## Installation
-
-Requires PHP 8.3+ and Laravel 12 or 13. Laravel 11 can still be installed, but it is end of life and no longer tested.
+Patrol is a linter for the things Larastan and Pint don't look at: whether your app uses Laravel the way the docs tell you to. One command, no setup, and every finding comes with a fix and a link to the matching section of the Laravel docs.
 
 ```bash
 composer require --dev marcokoepfli/laravel-patrol
+php artisan patrol
 ```
 
-Optionally publish the config:
+<p align="center">
+    <img src="art/example-output.svg" width="750" alt="Laravel Patrol example output">
+</p>
+
+Requires PHP 8.3+ and Laravel 12 or 13.
+
+## What it checks
+
+The `recommended` preset is on by default. `relaxed` only contains the errors, `strict` adds the opinionated rules.
+
+| Rule | Severity | Preset | What it catches |
+|------|----------|--------|-----------------|
+| `no-env-outside-config` | error | relaxed | `env()` outside of config files (PHP and Blade). It returns `null` once the config is cached |
+| `no-debug-statements` | error | relaxed | `dd()`, `dump()`, `ray()`, `var_dump()`, `->dd()`, `@dd`, `@dump` |
+| `no-unescaped-request-data` | error | relaxed | `{!! request('q') !!}` and friends |
+| `no-raw-sql-interpolation` | warning | recommended | Variables interpolated or concatenated into `DB::raw()`, `whereRaw()`, `selectRaw()`, ... |
+| `no-unvalidated-mass-assignment` | warning | recommended | `Model::create($request->all())`, `->update($request->all())`, `->fill(...)` |
+| `no-queries-in-blade` | warning | recommended | `User::all()` or `DB::table()` inside a view |
+| `no-string-route-actions` | warning | recommended | `'UserController@index'` instead of `[UserController::class, 'index']` |
+| `no-superglobals` | warning | recommended | `$_GET`, `$_POST`, `$_REQUEST`, `$_COOKIE`, `$_FILES`, `$_SESSION` |
+| `no-exit` | warning | recommended | `exit` and `die` outside of console commands |
+| `use-form-requests` | warning | recommended | Inline validation with more than 4 rules in a controller |
+| `use-resource-controllers` | warning | strict | 4 or more CRUD routes for one controller registered by hand |
+| `no-fat-controllers` | warning | strict | Controller methods with more than 10 statements |
+| `no-unguarded-models` | warning | strict | `$guarded = []` and `Model::unguard()` |
+| `prevent-lazy-loading` | info | strict | Neither `Model::shouldBeStrict()` nor `preventLazyLoading()` is set up |
+| `use-attribute-accessors` | info | strict | `getFooAttribute()` / `setFooAttribute()` instead of `Attribute::make()` |
+| `use-blade-components` | info | strict | `@include` where a component would do |
+
+PHP files are parsed with [nikic/php-parser](https://github.com/nikic/PHP-Parser), so `env()` in a string or a comment is not reported and `$importer->validate()` is not mistaken for request validation. Controllers and models are recognised by their class, not by their folder, which means modules and domain folders work too.
+
+`php artisan patrol:rules` shows the list for your project, including your own rules.
+
+## Usage
+
+```bash
+# info is hidden by default
+php artisan patrol --severity=info
+
+# only some rules
+php artisan patrol --rule=no-env-outside-config --rule=no-debug-statements
+
+# only some files or folders
+php artisan patrol app/Http routes/api.php
+
+# only files with uncommitted changes
+php artisan patrol --dirty
+```
+
+The exit code is non-zero as soon as there is a warning or an error. Use `--fail-on=error` to only fail on errors, or `--fail-on=info` to be strict.
+
+### Adding Patrol to an existing project
+
+Nobody wants to fix 200 findings before the first green build. Write the current state to a baseline and only new violations are reported from then on:
+
+```bash
+php artisan patrol --generate-baseline
+```
+
+Commit `patrol-baseline.json`. The baseline does not store line numbers, so it keeps working when code moves around. `--no-baseline` shows everything again.
+
+### CI
+
+```yaml
+- name: Patrol
+  run: php artisan patrol --format=github
+```
+
+`--format=github` turns violations into annotations on the pull request. There is also `--format=json`.
+
+### Ignoring a violation
+
+Put `@patrol-ignore` on the same line or the line above. Add rule IDs to only silence those:
+
+```php
+// @patrol-ignore
+$key = env('APP_KEY');
+
+$sorted = $query->orderByRaw("$column desc"); // @patrol-ignore no-raw-sql-interpolation
+```
+
+```blade
+{{-- @patrol-ignore use-blade-components --}}
+@include('partials.legacy')
+```
+
+### AI agents
+
+If you use [Laravel Boost](https://laravel.com/docs/boost), Patrol ships a guideline that tells your agent to run `php artisan patrol --dirty --format=json` after it changed code and to fix what it finds. It is picked up by `php artisan boost:install`.
+
+## Configuration
 
 ```bash
 php artisan vendor:publish --tag="patrol-config"
 ```
 
-## Usage
-
-```bash
-php artisan patrol
-```
-
-Example output:
-
-<p align="center">
-    <img src="art/example-output.svg" width="750" alt="Laravel Patrol Example Output">
-</p>
-
-### Options
-
-```bash
-# Show everything including info-level hints
-php artisan patrol --severity=info
-
-# Run a specific rule only
-php artisan patrol --rule=no-env-outside-config
-
-# JSON output for CI pipelines
-php artisan patrol --format=json
-
-# Fail the build on warnings (default: only on errors)
-php artisan patrol --fail-on=warning
-```
-
-### CI
-
-Patrol exits with a non-zero code as soon as a violation reaches the `--fail-on` severity:
-
-```yaml
-- name: Patrol
-  run: php artisan patrol --fail-on=warning
-```
-
-## Configuration
-
 ```php
 // config/patrol.php
+use MarcoKoepfli\LaravelPatrol\Rules;
+
 return [
-    'version' => null,         // 11, 12 or 13. null detects the installed version
-    'preset' => 'recommended', // 'strict', 'recommended', 'relaxed'
-    'rules' => [],             // Override individual rules (FQCN => bool)
+    'version' => null,              // 12 or 13, null detects the installed version
+    'preset' => 'recommended',      // relaxed, recommended, strict
+
+    'rules' => [
+        Rules\NoExit::class => false,                                 // turn a rule off
+        Rules\NoUnguardedModels::class => true,                       // turn a rule on
+        Rules\UseFormRequests::class => ['max_inline_rules' => 6],    // pass options
+        Rules\UseBladeComponents::class => ['severity' => 'warning'], // every rule accepts a severity
+    ],
+
     'paths' => ['app', 'routes', 'config', 'resources'],
     'exclude' => ['vendor', 'node_modules', 'storage'],
-    'custom_rules' => [],      // Your own rule classes
+    'baseline' => 'patrol-baseline.json',
+    'custom_rules' => [],
 ];
 ```
 
-### Presets
+Rule options:
 
-| Preset | Rules | Use case |
-|--------|-------|----------|
-| `relaxed` | 1 rule | Just the essentials |
-| `recommended` | 4 rules | Sensible defaults for most projects |
-| `strict` | 6 rules | Full enforcement |
+| Rule | Option | Default |
+|------|--------|---------|
+| `NoEnvOutsideConfig` | `config_paths` | `['config']` |
+| `UseFormRequests` | `max_inline_rules` | `4` |
+| `UseResourceControllers` | `min_actions` | `4` |
+| `NoFatControllers` | `max_statements` | `10` |
 
-### Disabling a rule
+## Writing your own rules
 
-```php
-'rules' => [
-    \MarcoKoepfli\LaravelPatrol\Rules\NoRawQueries::class => false,
-],
+```bash
+php artisan make:patrol-rule NoFacadesInModels
 ```
 
-## Built-in Rules
-
-| Rule | ID | Severity | Description |
-|------|----|----------|-------------|
-| NoEnvOutsideConfig | `no-env-outside-config` | Warning | `env()` should only be used in config files |
-| UseFormRequests | `use-form-requests` | Warning | Use Form Request classes instead of inline validation |
-| NoRawQueries | `no-raw-queries` | Info | Prefer Eloquent over raw DB queries |
-| UseResourceControllers | `use-resource-controllers` | Warning | Use `Route::resource()` for CRUD routes |
-| UseBladeComponents | `use-blade-components` | Info | Prefer Blade components over `@include` |
-| NoBusinessLogicInControllers | `no-business-logic-in-controllers` | Warning | Keep controllers thin (max 10 statements per method) |
-
-All PHP rules use AST parsing via [nikic/php-parser](https://github.com/nikic/PHP-Parser) — no regex matching. This means:
-- `env()` in strings or comments is **not** flagged
-- `$service->validate()` is **not** confused with `$request->validate()`
-- `DB::table()` and `DB::transaction()` are correctly ignored by the raw query rule
-
-## Suppressing violations
-
-Add `@patrol-ignore` on the line above or the same line:
+This creates `app/Patrol/NoFacadesInModels.php`. A rule gets every file once and returns what it found:
 
 ```php
-// @patrol-ignore
-$key = env('APP_KEY');
-```
-
-```blade
-{{-- @patrol-ignore --}}
-@include('partials.legacy')
-```
-
-## Custom Rules
-
-Create a class extending `AbstractRule`:
-
-```php
-use MarcoKoepfli\LaravelPatrol\Enums\LaravelVersion;
-use MarcoKoepfli\LaravelPatrol\ProjectContext;
-use MarcoKoepfli\LaravelPatrol\Rules\AbstractRule;
-
-class NoTodoComments extends AbstractRule
+class NoFacadesInModels extends AbstractRule
 {
     public function id(): string
     {
-        return 'no-todo-comments';
+        return 'no-facades-in-models';
     }
 
     public function description(): string
     {
-        return 'TODO comments should be resolved before merging.';
+        return 'Models should not reach for the Cache facade.';
     }
 
     public function docsUrl(LaravelVersion $version): string
     {
-        return 'https://your-team-wiki.com/conventions';
+        return $version->docsUrl('eloquent');
     }
 
-    public function check(ProjectContext $context): array
+    protected function checkPhp(SourceFile $file, array $ast): array
     {
+        if (! $file->isIn('app/Models')) {
+            return [];
+        }
+
         $violations = [];
 
-        foreach ($context->phpFiles() as $file) {
-            // Use $context->analyzer() for AST parsing
-            // Use $this->violation() to create results
-            // Use $this->shouldIgnore() for @patrol-ignore support
+        foreach ($this->analyzer()->findStaticCalls($ast, 'Cache') as $call) {
+            $violations[] = $this->violation('Cache facade used in a model', $file, $call, 'Move caching into a repository or action.');
         }
 
         return $violations;
@@ -172,25 +186,23 @@ class NoTodoComments extends AbstractRule
 }
 ```
 
-Register in `config/patrol.php`:
+Implement `checkBlade(SourceFile $file)` for views, and `finish(ProjectContext $context)` if the rule needs to look at the project as a whole. Rules are resolved from the container, so constructor injection works. Register the class in `custom_rules` and it runs with everything else, including `@patrol-ignore`, the baseline and options from the config.
 
-```php
-'custom_rules' => [
-    \App\Patrol\NoTodoComments::class,
-],
-```
+## Upgrading from 1.x
+
+See [UPGRADING.md](UPGRADING.md).
 
 ## Testing
 
 ```bash
-composer test       # Run tests
-composer analyse    # Run PHPStan
-composer format     # Fix code style
+composer test
+composer analyse
+composer format
 ```
 
 ## Contributing
 
-Please see [CONTRIBUTING](CONTRIBUTING.md) for details.
+Please see [CONTRIBUTING](CONTRIBUTING.md) for details. Ideas for new rules are very welcome. A rule has the best chance when it points at something that breaks in production or that the Laravel docs explicitly recommend.
 
 ## Credits
 

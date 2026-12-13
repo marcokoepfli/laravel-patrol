@@ -5,17 +5,20 @@ namespace MarcoKoepfli\LaravelPatrol;
 use MarcoKoepfli\LaravelPatrol\Analyzers\FileAnalyzer;
 use MarcoKoepfli\LaravelPatrol\Enums\LaravelVersion;
 use Symfony\Component\Finder\Finder;
-use Symfony\Component\Finder\SplFileInfo;
 
 class ProjectContext
 {
-    /** @var array<string, string> */
-    private array $fileCache = [];
+    /** @var array<string, SourceFile>|null */
+    private ?array $files = null;
 
     private readonly string $resolvedBasePath;
 
     private readonly FileAnalyzer $analyzer;
 
+    /**
+     * @param  string[]  $paths
+     * @param  string[]  $exclude
+     */
     public function __construct(
         private readonly LaravelVersion $version,
         private readonly string $basePath,
@@ -42,77 +45,72 @@ class ProjectContext
     }
 
     /**
-     * Get all PHP files matching the configured paths.
+     * Every PHP and Blade file in the configured paths, keyed by relative path.
+     *
+     * @return array<string, SourceFile>
      */
-    public function phpFiles(): Finder
+    public function files(): array
     {
-        $finder = new Finder;
-        $finder->files()->name('*.php');
-
-        $directories = [];
-        foreach ($this->paths as $path) {
-            $fullPath = $this->basePath.'/'.$path;
-            if (is_dir($fullPath)) {
-                $directories[] = $fullPath;
-            }
+        if ($this->files !== null) {
+            return $this->files;
         }
 
-        $finder->in($directories ?: $this->basePath);
+        $directories = array_filter(
+            array_map(fn (string $path) => $this->basePath.'/'.$path, $this->paths),
+            'is_dir',
+        );
+
+        $finder = (new Finder)->files()->name('*.php')->sortByName()->in($directories ?: $this->basePath);
 
         foreach ($this->exclude as $excluded) {
             $finder->notPath($excluded);
         }
 
-        return $finder;
-    }
+        $this->files = [];
 
-    /**
-     * Get files in a specific directory relative to base.
-     *
-     * @return iterable<SplFileInfo>
-     */
-    public function filesIn(string $directory, string $pattern = '*.php'): iterable
-    {
-        $fullPath = $this->basePath.'/'.$directory;
-
-        if (! is_dir($fullPath)) {
-            return [];
+        foreach ($finder as $file) {
+            $relativePath = $this->relativePath($file->getPathname());
+            $this->files[$relativePath] = new SourceFile($file->getPathname(), $relativePath, $this->analyzer);
         }
 
-        return (new Finder)->files()->name($pattern)->in($fullPath);
+        return $this->files;
     }
 
     /**
-     * Get file contents by relative path (cached).
+     * @return list<SourceFile>
      */
-    public function read(string $relativePath): string
+    public function phpFiles(): array
     {
-        if (! isset($this->fileCache[$relativePath])) {
-            $fullPath = $this->basePath.'/'.$relativePath;
-            $this->fileCache[$relativePath] = file_exists($fullPath)
-                ? file_get_contents($fullPath)
-                : '';
-        }
-
-        return $this->fileCache[$relativePath];
+        return array_values(array_filter($this->files(), fn (SourceFile $file) => ! $file->isBlade()));
     }
 
     /**
-     * Check if a file/directory exists relative to base.
+     * @return list<SourceFile>
      */
+    public function bladeFiles(): array
+    {
+        return array_values(array_filter($this->files(), fn (SourceFile $file) => $file->isBlade()));
+    }
+
+    public function file(string $relativePath): ?SourceFile
+    {
+        return $this->files()[$relativePath] ?? null;
+    }
+
     public function exists(string $relativePath): bool
     {
         return file_exists($this->basePath.'/'.$relativePath);
     }
 
-    /**
-     * Get the relative path from base for a full path.
-     */
     public function relativePath(string $fullPath): string
     {
         $resolved = $this->normalize(realpath($fullPath) ?: $fullPath);
 
-        return ltrim(str_replace($this->resolvedBasePath, '', $resolved), '/');
+        if (str_starts_with($resolved, $this->resolvedBasePath)) {
+            $resolved = substr($resolved, strlen($this->resolvedBasePath));
+        }
+
+        return ltrim($resolved, '/');
     }
 
     private function normalize(string $path): string

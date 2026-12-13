@@ -2,9 +2,8 @@
 
 namespace MarcoKoepfli\LaravelPatrol\Rules;
 
-use MarcoKoepfli\LaravelPatrol\Analyzers\FileAnalyzer;
 use MarcoKoepfli\LaravelPatrol\Enums\LaravelVersion;
-use MarcoKoepfli\LaravelPatrol\ProjectContext;
+use MarcoKoepfli\LaravelPatrol\SourceFile;
 use PhpParser\Node;
 
 class UseFormRequests extends AbstractRule
@@ -16,7 +15,7 @@ class UseFormRequests extends AbstractRule
 
     public function description(): string
     {
-        return 'Controllers should use Form Request classes for validation instead of inline validation.';
+        return 'Larger inline validation in controllers belongs in a Form Request.';
     }
 
     public function docsUrl(LaravelVersion $version): string
@@ -24,65 +23,32 @@ class UseFormRequests extends AbstractRule
         return $version->docsUrl('validation#form-request-validation');
     }
 
-    public function check(ProjectContext $context): array
+    protected function checkPhp(SourceFile $file, array $ast): array
     {
         $violations = [];
-        $analyzer = $context->analyzer();
+        $max = (int) $this->option('max_inline_rules', 4);
 
-        foreach ($context->filesIn('app/Http/Controllers') as $file) {
-            $relativePath = $context->relativePath($file->getRealPath());
-            $code = $file->getContents();
-            $ast = $analyzer->parse($code);
-
-            if ($ast === null) {
+        foreach ($this->analyzer()->classes($ast) as $class) {
+            if (! $this->isController($class)) {
                 continue;
             }
 
-            // Find $request->validate() calls
-            $requestValidateCalls = $analyzer->findMethodCalls($ast, 'request', 'validate');
-            foreach ($requestValidateCalls as $call) {
-                if ($this->shouldIgnore($call, $analyzer, $code)) {
-                    continue;
-                }
+            $calls = [
+                ...$this->analyzer()->findMethodCalls($class, ['validate', 'validateWithBag']),
+                ...$this->analyzer()->findStaticCalls($class, 'Validator', 'make'),
+            ];
 
-                $violations[] = $this->violation(
-                    message: 'Inline validation: $request->validate()',
-                    file: $relativePath,
-                    line: $call->getStartLine(),
-                    suggestion: 'Extract validation to a Form Request class using: php artisan make:request',
-                );
-            }
+            foreach ($calls as $call) {
+                $count = $this->countRules($call);
 
-            // Find $this->validate() calls (only in controllers, not FormRequests)
-            if ($this->isControllerClass($ast, $analyzer)) {
-                $thisValidateCalls = $analyzer->findMethodCalls($ast, 'this', 'validate');
-                foreach ($thisValidateCalls as $call) {
-                    if ($this->shouldIgnore($call, $analyzer, $code)) {
-                        continue;
-                    }
-
+                if ($count > $max) {
                     $violations[] = $this->violation(
-                        message: 'Inline validation: $this->validate()',
-                        file: $relativePath,
-                        line: $call->getStartLine(),
-                        suggestion: 'Extract validation to a Form Request class using: php artisan make:request',
+                        "Inline validation with {$count} rules (max: {$max})",
+                        $file,
+                        $call,
+                        'Extract it to a Form Request: php artisan make:request',
                     );
                 }
-            }
-
-            // Find Validator::make() static calls
-            $validatorMakeCalls = $analyzer->findStaticCalls($ast, 'Validator', 'make');
-            foreach ($validatorMakeCalls as $call) {
-                if ($this->shouldIgnore($call, $analyzer, $code)) {
-                    continue;
-                }
-
-                $violations[] = $this->violation(
-                    message: 'Inline validation: Validator::make()',
-                    file: $relativePath,
-                    line: $call->getStartLine(),
-                    suggestion: 'Extract validation to a Form Request class using: php artisan make:request',
-                );
             }
         }
 
@@ -90,25 +56,23 @@ class UseFormRequests extends AbstractRule
     }
 
     /**
-     * Check if the file contains a controller class (not a FormRequest).
-     *
-     * @param  Node\Stmt[]  $ast
+     * The rules are the first array argument with string keys, wherever it sits:
+     * $request->validate([...]), $this->validate($request, [...]), Validator::make($data, [...]).
      */
-    private function isControllerClass(array $ast, FileAnalyzer $analyzer): bool
+    private function countRules(Node\Expr\CallLike $call): int
     {
-        $classes = $analyzer->findNodes($ast, fn (Node $node) => $node instanceof Node\Stmt\Class_);
-
-        foreach ($classes as $class) {
-            if (! $class instanceof Node\Stmt\Class_) {
+        foreach ($call->getArgs() as $arg) {
+            if (! $arg->value instanceof Node\Expr\Array_) {
                 continue;
             }
 
-            // If extends FormRequest, this is NOT a controller
-            if ($class->extends !== null && $class->extends->getLast() === 'FormRequest') {
-                return false;
+            $keyed = array_filter($arg->value->items, fn ($item) => $item->key instanceof Node\Scalar\String_);
+
+            if ($keyed !== []) {
+                return count($keyed);
             }
         }
 
-        return true;
+        return 0;
     }
 }

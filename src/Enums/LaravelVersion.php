@@ -4,7 +4,6 @@ namespace MarcoKoepfli\LaravelPatrol\Enums;
 
 enum LaravelVersion: int
 {
-    case V11 = 11;
     case V12 = 12;
     case V13 = 13;
 
@@ -17,20 +16,15 @@ enum LaravelVersion: int
     {
         $major = (int) $version;
 
-        if ($major < self::V11->value) {
-            return self::V11;
+        if ($major < self::V12->value) {
+            return self::V12;
         }
 
         return self::tryFrom($major) ?? self::latest();
     }
 
-    public function docsBaseUrl(): string
-    {
-        return "https://laravel.com/docs/{$this->value}.x";
-    }
-
     public function docsUrl(string $path): string
     {
-        return "{$this->docsBaseUrl()}/{$path}";
+        return "https://laravel.com/docs/{$this->value}.x/{$path}";
     }
 }

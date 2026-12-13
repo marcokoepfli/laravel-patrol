@@ -1,0 +1,36 @@
+<?php
+
+namespace {{ namespace }};
+
+use MarcoKoepfli\LaravelPatrol\Enums\LaravelVersion;
+use MarcoKoepfli\LaravelPatrol\Rules\AbstractRule;
+use MarcoKoepfli\LaravelPatrol\SourceFile;
+
+class {{ class }} extends AbstractRule
+{
+    public function id(): string
+    {
+        return '{{ id }}';
+    }
+
+    public function description(): string
+    {
+        return '';
+    }
+
+    public function docsUrl(LaravelVersion $version): string
+    {
+        return $version->docsUrl('');
+    }
+
+    protected function checkPhp(SourceFile $file, array $ast): array
+    {
+        $violations = [];
+
+        foreach ($this->analyzer()->findFunctionCalls($ast, 'example') as $call) {
+            $violations[] = $this->violation('example() called', $file, $call, 'How to fix it.');
+        }
+
+        return $violations;
+    }
+}

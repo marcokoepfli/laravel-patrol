@@ -3,37 +3,45 @@
 namespace MarcoKoepfli\LaravelPatrol\Contracts;
 
 use MarcoKoepfli\LaravelPatrol\Enums\LaravelVersion;
+use MarcoKoepfli\LaravelPatrol\Enums\Severity;
 use MarcoKoepfli\LaravelPatrol\ProjectContext;
 use MarcoKoepfli\LaravelPatrol\Result;
+use MarcoKoepfli\LaravelPatrol\SourceFile;
 
 interface Rule
 {
     /**
-     * Unique machine-readable identifier, e.g. 'no-env-outside-config'.
+     * Unique identifier, e.g. 'no-env-outside-config'.
      */
     public function id(): string;
 
-    /**
-     * Human-friendly description shown in output.
-     */
     public function description(): string;
 
-    /**
-     * URL to the relevant Laravel docs section.
-     */
+    public function severity(): Severity;
+
     public function docsUrl(LaravelVersion $version): string;
 
     /**
-     * Which Laravel versions this rule applies to. Empty array = all versions.
+     * Laravel versions this rule applies to. Empty means all.
      *
      * @return LaravelVersion[]
      */
     public function supportedVersions(): array;
 
     /**
-     * Run the rule against the project and return violations.
+     * @param  array<string, mixed>  $options
+     */
+    public function configure(array $options, LaravelVersion $version): void;
+
+    /**
+     * @return Result[]
+     */
+    public function check(SourceFile $file): array;
+
+    /**
+     * Called once after all files, for findings about the project as a whole.
      *
      * @return Result[]
      */
-    public function check(ProjectContext $context): array;
+    public function finish(ProjectContext $context): array;
 }

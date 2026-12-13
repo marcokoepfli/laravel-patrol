@@ -6,11 +6,10 @@ use MarcoKoepfli\LaravelPatrol\Patrol;
 it('resolves the version from a framework version string', function (string $framework, LaravelVersion $expected) {
     expect(LaravelVersion::fromFramework($framework))->toBe($expected);
 })->with([
-    ['11.44.2', LaravelVersion::V11],
     ['12.0.0', LaravelVersion::V12],
     ['13.46.0', LaravelVersion::V13],
     ['13.x-dev', LaravelVersion::V13],
-    ['10.48.0', LaravelVersion::V11],
+    ['11.48.0', LaravelVersion::V12],
     ['14.0.0', LaravelVersion::latest()],
 ]);
 
@@ -25,7 +24,7 @@ it('detects the installed laravel version by default', function () {
 });
 
 it('prefers the configured version', function () {
-    config()->set('patrol.version', 11);
+    config()->set('patrol.version', 12);
 
-    expect(app(Patrol::class)->version())->toBe(LaravelVersion::V11);
+    expect(app(Patrol::class)->version())->toBe(LaravelVersion::V12);
 });
