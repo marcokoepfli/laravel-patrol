@@ -37,6 +37,16 @@ class Patrol
         return $runner->run();
     }
 
+    public function only(string $ruleId): static
+    {
+        $this->rules = array_values(array_filter(
+            $this->rules,
+            fn (Rule $rule) => $rule->id() === $ruleId,
+        ));
+
+        return $this;
+    }
+
     public function version(): LaravelVersion
     {
         return $this->version;

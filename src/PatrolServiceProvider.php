@@ -21,8 +21,7 @@ class PatrolServiceProvider extends PackageServiceProvider
     {
         $this->app->singleton(Patrol::class, function ($app) {
             $config = config('patrol', []);
-            $versionInt = $config['version'] ?? 12;
-            $version = LaravelVersion::tryFrom((int) $versionInt) ?? LaravelVersion::V12;
+            $version = LaravelVersion::fromFramework((string) ($config['version'] ?? $app->version()));
 
             return new Patrol(
                 version: $version,

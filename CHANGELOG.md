@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to `:package_name` will be documented in this file.
+All notable changes to `laravel-patrol` will be documented in this file.
 
 ## v1.0.1 - 2026-03-15
 
@@ -17,4 +17,4 @@ Initial release
 - Custom rules support
 - @patrol-ignore suppression
 - JSON output for CI pipelines
-- Version-aware Laravel docs links"
+- Version-aware Laravel docs links

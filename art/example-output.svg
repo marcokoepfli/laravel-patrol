@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 480">
+  <defs>
+    <linearGradient id="g" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#FF2D20"/>
+      <stop offset="40%" style="stop-color:#FF6F61"/>
+      <stop offset="100%" style="stop-color:#FFB4A8"/>
+    </linearGradient>
+  </defs>
+
+  <style>
+    text { font-family: 'SF Mono', ui-monospace, 'Cascadia Code', 'Fira Code', Menlo, Consolas, monospace; font-size: 12px; }
+    .white { fill: #e6edf3; }
+    .whitebold { fill: #e6edf3; font-weight: bold; }
+    .gray { fill: #8b949e; }
+    .darkgray { fill: #484f58; }
+    .yellow { fill: #d29922; }
+    .blue { fill: #58a6ff; }
+    .red { fill: #FF2D20; font-weight: bold; }
+    .redbold { fill: #da3633; font-weight: bold; }
+  </style>
+
+  <!-- Terminal background -->
+  <rect width="820" height="480" rx="10" fill="#0d1117"/>
+
+  <!-- Window dots -->
+  <circle cx="20" cy="14" r="5" fill="#FF5F57"/>
+  <circle cx="36" cy="14" r="5" fill="#FEBC2E"/>
+  <circle cx="52" cy="14" r="5" fill="#28C840"/>
+
+  <!-- $ command -->
+  <text x="20" y="46">
+    <tspan class="gray">$ </tspan><tspan class="white">php artisan patrol --severity=info</tspan>
+  </text>
+
+  <!-- PATROL block letters as rects (same as logo.svg) -->
+  <g fill="url(#g)" transform="translate(28, 58) scale(0.65)">
+    <!-- P -->
+    <rect x="40" y="42" width="10" height="92"/>
+    <rect x="50" y="42" width="34" height="10"/>
+    <rect x="84" y="42" width="10" height="46"/>
+    <rect x="50" y="78" width="34" height="10"/>
+    <!-- A -->
+    <rect x="108" y="52" width="10" height="82"/>
+    <rect x="118" y="42" width="28" height="10"/>
+    <rect x="146" y="52" width="10" height="82"/>
+    <rect x="118" y="82" width="28" height="10"/>
+    <!-- T -->
+    <rect x="170" y="42" width="50" height="10"/>
+    <rect x="190" y="52" width="10" height="82"/>
+    <!-- R -->
+    <rect x="234" y="42" width="10" height="92"/>
+    <rect x="244" y="42" width="34" height="10"/>
+    <rect x="278" y="42" width="10" height="46"/>
+    <rect x="244" y="78" width="34" height="10"/>
+    <rect x="264" y="88" width="10" height="16"/>
+    <rect x="274" y="104" width="10" height="16"/>
+    <rect x="284" y="116" width="10" height="18"/>
+    <!-- O -->
+    <rect x="308" y="52" width="10" height="72"/>
+    <rect x="318" y="42" width="28" height="10"/>
+    <rect x="346" y="52" width="10" height="72"/>
+    <rect x="318" y="124" width="28" height="10"/>
+    <!-- L -->
+    <rect x="370" y="42" width="10" height="92"/>
+    <rect x="380" y="124" width="34" height="10"/>
+  </g>
+
+  <!-- Version line -->
+  <text x="20" y="160">
+    <tspan class="white">  </tspan><tspan class="whitebold">v1.0</tspan><tspan class="darkgray"> · </tspan><tspan class="red">Laravel 12</tspan><tspan class="darkgray"> · </tspan><tspan class="whitebold">4 rules</tspan><tspan class="darkgray"> · </tspan><tspan style="fill:#FF6F61">the Laravel way</tspan>
+  </text>
+
+  <!-- File 1 header -->
+  <text x="20" y="188">
+    <tspan class="white">  </tspan><tspan class="whitebold">app/Http/Controllers/UserController.php</tspan><tspan class="darkgray"> ....................................</tspan>
+  </text>
+
+  <!-- Violation 1 -->
+  <text x="20" y="206">
+    <tspan class="white">  </tspan><tspan class="yellow">[WARNING]</tspan><tspan class="white"> env() called outside of config files</tspan><tspan class="gray">:11</tspan>
+  </text>
+  <text x="20" y="222" class="gray">           Move this env() call to a config file and use config() to retrieve the value.</text>
+  <text x="20" y="238" class="darkgray">           Docs: https://laravel.com/docs/12.x/configuration#accessing-configuration-values</text>
+
+  <!-- Violation 2 -->
+  <text x="20" y="258">
+    <tspan class="white">  </tspan><tspan class="yellow">[WARNING]</tspan><tspan class="white"> Inline validation: $request-&gt;validate()</tspan><tspan class="gray">:12</tspan>
+  </text>
+  <text x="20" y="274" class="gray">           Extract validation to a Form Request class using: php artisan make:request</text>
+  <text x="20" y="290" class="darkgray">           Docs: https://laravel.com/docs/12.x/validation#form-request-validation</text>
+
+  <!-- File 2 header -->
+  <text x="20" y="316">
+    <tspan class="white">  </tspan><tspan class="whitebold">app/Services/ReportService.php</tspan><tspan class="darkgray"> .............................................</tspan>
+  </text>
+
+  <!-- Violation 3 -->
+  <text x="20" y="334">
+    <tspan class="white">  </tspan><tspan class="yellow">[WARNING]</tspan><tspan class="white"> env() called outside of config files</tspan><tspan class="gray">:11</tspan>
+  </text>
+  <text x="20" y="350" class="gray">           Move this env() call to a config file and use config() to retrieve the value.</text>
+  <text x="20" y="366" class="darkgray">           Docs: https://laravel.com/docs/12.x/configuration#accessing-configuration-values</text>
+
+  <!-- Violation 4 -->
+  <text x="20" y="386">
+    <tspan class="white">  </tspan><tspan class="blue">[INFO]</tspan><tspan class="white"> Raw database query: DB::select()</tspan><tspan class="gray">:12</tspan>
+  </text>
+  <text x="20" y="402" class="gray">         Consider using Eloquent models and relationships instead of raw queries.</text>
+  <text x="20" y="418" class="darkgray">         Docs: https://laravel.com/docs/12.x/eloquent</text>
+
+  <!-- Summary bar -->
+  <rect x="16" y="438" width="788" height="28" rx="6" fill="#da3633" opacity="0.12"/>
+  <text x="20" y="457">
+    <tspan class="white">   </tspan><tspan class="redbold">ERROR</tspan><tspan class="white">  Found 4 violation(s): </tspan><tspan class="yellow">3 warning(s)</tspan><tspan class="white">, </tspan><tspan class="blue">1 info</tspan><tspan class="white">.</tspan>
+  </text>
+</svg>

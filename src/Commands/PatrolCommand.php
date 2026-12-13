@@ -2,7 +2,9 @@
 
 namespace MarcoKoepfli\LaravelPatrol\Commands;
 
+use Composer\InstalledVersions;
 use Illuminate\Console\Command;
+use Illuminate\Support\Str;
 use MarcoKoepfli\LaravelPatrol\Enums\Severity;
 use MarcoKoepfli\LaravelPatrol\Patrol;
 use MarcoKoepfli\LaravelPatrol\ResultCollection;
@@ -12,25 +14,42 @@ class PatrolCommand extends Command
     protected $signature = 'patrol
         {--rule= : Run a specific rule by ID}
         {--severity=warning : Minimum severity to report (error, warning, info)}
+        {--fail-on=error : Minimum severity that causes a non-zero exit code (error, warning, info)}
         {--format=text : Output format (text, json)}';
 
     protected $description = 'Check your Laravel application follows conventions and best practices';
 
     public function handle(Patrol $patrol): int
     {
-        $format = $this->option('format');
+        $rule = $this->option('rule');
 
-        if ($format === 'json') {
-            return $this->handleJson($patrol);
+        if ($rule && $patrol->only($rule)->rules() === []) {
+            $this->components->error("Rule [{$rule}] is not enabled or does not exist.");
+
+            return self::INVALID;
         }
 
-        return $this->handleText($patrol);
+        $json = $this->option('format') === 'json';
+
+        if (! $json) {
+            $this->renderHeader($patrol);
+        }
+
+        $minimum = Severity::tryFrom((string) $this->option('severity')) ?? Severity::Warning;
+        $results = $patrol->run()->atLeast($minimum);
+
+        $json ? $this->renderJson($patrol, $results) : $this->renderText($results);
+
+        $failOn = Severity::tryFrom((string) $this->option('fail-on')) ?? Severity::Error;
+
+        return $results->atLeast($failOn)->count() > 0 ? self::FAILURE : self::SUCCESS;
     }
 
-    private function handleText(Patrol $patrol): int
+    private function renderHeader(Patrol $patrol): void
     {
-        $version = $patrol->version();
-        $rules = $patrol->applicableRules();
+        $version = InstalledVersions::getPrettyVersion('marcokoepfli/laravel-patrol') ?? 'dev';
+        $laravel = $patrol->version()->value;
+        $rules = count($patrol->applicableRules());
 
         $this->newLine();
         $this->line('  <fg=#FF2D20>██████╗  █████╗ ████████╗██████╗  ██████╗ ██╗</>');
@@ -40,32 +59,24 @@ class PatrolCommand extends Command
         $this->line('  <fg=#FF9A8B>██║     ██║  ██║   ██║   ██║  ██║╚██████╔╝███████╗</>');
         $this->line('  <fg=#FFB4A8>╚═╝     ╚═╝  ╚═╝   ╚═╝   ╚═╝  ╚═╝ ╚═════╝ ╚══════╝</>');
         $this->newLine();
-        $this->line('  <fg=white;options=bold>v1.0</> <fg=#555>·</> <fg=#FF2D20;options=bold>Laravel '.$version->value.'</> <fg=#555>·</> <fg=white;options=bold>'.count($rules).' rules</> <fg=#555>·</> <fg=#FF6F61>the Laravel way</>');
+        $this->line("  <fg=white;options=bold>{$version}</> <fg=#555>·</> <fg=#FF2D20;options=bold>Laravel {$laravel}</> <fg=#555>·</> <fg=white;options=bold>{$rules} ".Str::plural('rule', $rules).'</> <fg=#555>·</> <fg=#FF6F61>the Laravel way</>');
         $this->newLine();
+    }
 
-        $results = $patrol->run();
-        $results = $this->filterBySeverity($results);
-
+    private function renderText(ResultCollection $results): void
+    {
         if ($results->count() === 0) {
             $this->components->info('No violations found. Your app follows the Laravel way!');
 
-            return self::SUCCESS;
+            return;
         }
 
-        $ruleFilter = $this->option('rule');
-        $grouped = $results->groupByFile();
-
-        foreach ($grouped as $file => $fileResults) {
+        foreach ($results->groupByFile() as $file => $fileResults) {
             $this->components->twoColumnDetail("<fg=white;options=bold>{$file}</>", '');
 
             foreach ($fileResults as $result) {
-                if ($ruleFilter && $result->ruleId !== $ruleFilter) {
-                    continue;
-                }
-
-                $severity = $result->severity;
-                $color = $severity->color();
-                $label = $severity->label();
+                $color = $result->severity->color();
+                $label = $result->severity->label();
 
                 $location = $result->line ? ":{$result->line}" : '';
                 $this->line("  <fg={$color}>[{$label}]</> {$result->message}{$location}");
@@ -83,15 +94,10 @@ class PatrolCommand extends Command
         }
 
         $this->renderSummary($results);
-
-        return $results->hasErrors() ? self::FAILURE : self::SUCCESS;
     }
 
-    private function handleJson(Patrol $patrol): int
+    private function renderJson(Patrol $patrol, ResultCollection $results): void
     {
-        $results = $patrol->run();
-        $results = $this->filterBySeverity($results);
-
         $this->line(json_encode([
             'version' => $patrol->version()->value,
             'total' => $results->count(),
@@ -100,28 +106,6 @@ class PatrolCommand extends Command
             'info' => $results->bySeverity(Severity::Info)->count(),
             'results' => $results->toArray(),
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
-
-        return $results->hasErrors() ? self::FAILURE : self::SUCCESS;
-    }
-
-    private function filterBySeverity(ResultCollection $results): ResultCollection
-    {
-        $minSeverity = $this->option('severity');
-        $severities = match ($minSeverity) {
-            'error' => [Severity::Error],
-            'warning' => [Severity::Error, Severity::Warning],
-            'info' => [Severity::Error, Severity::Warning, Severity::Info],
-            default => [Severity::Error, Severity::Warning],
-        };
-
-        $filtered = new ResultCollection;
-        foreach ($results as $result) {
-            if (in_array($result->severity, $severities)) {
-                $filtered->add($result);
-            }
-        }
-
-        return $filtered;
     }
 
     private function renderSummary(ResultCollection $results): void
