@@ -28,26 +28,26 @@ The `recommended` preset is on by default. `relaxed` only contains the errors, `
 
 | Rule | Severity | Preset | What it catches |
 |------|----------|--------|-----------------|
-| `no-env-outside-config` | error | relaxed | `env()` outside of config files (PHP and Blade). It returns `null` once the config is cached |
-| `no-debug-statements` | error | relaxed | `dd()`, `dump()`, `ray()`, `var_dump()`, `->dd()`, `@dd`, `@dump` |
-| `no-unescaped-request-data` | error | relaxed | `{!! request('q') !!}` and friends |
-| `no-raw-sql-interpolation` | warning | recommended | Variables interpolated or concatenated into `DB::raw()`, `whereRaw()`, `selectRaw()`, ... |
-| `no-unvalidated-mass-assignment` | warning | recommended | `Model::create($request->all())`, `->update($request->all())`, `->fill(...)` |
-| `no-queries-in-blade` | warning | recommended | `User::all()` or `DB::table()` inside a view |
-| `no-string-route-actions` | warning | recommended | `'UserController@index'` instead of `[UserController::class, 'index']` |
-| `no-superglobals` | warning | recommended | `$_GET`, `$_POST`, `$_REQUEST`, `$_COOKIE`, `$_FILES`, `$_SESSION` |
-| `no-exit` | warning | recommended | `exit` and `die` outside of console commands |
-| `use-form-requests` | warning | recommended | Inline validation with more than 4 rules in a controller |
-| `use-resource-controllers` | warning | strict | 4 or more CRUD routes for one controller registered by hand |
-| `no-fat-controllers` | warning | strict | Controller methods with more than 10 statements |
-| `no-unguarded-models` | warning | strict | `$guarded = []` and `Model::unguard()` |
-| `prevent-lazy-loading` | info | strict | Neither `Model::shouldBeStrict()` nor `preventLazyLoading()` is set up |
-| `use-attribute-accessors` | info | strict | `getFooAttribute()` / `setFooAttribute()` instead of `Attribute::make()` |
-| `use-blade-components` | info | strict | `@include` where a component would do |
+| [`no-env-outside-config`](docs/rules/no-env-outside-config.md) | error | relaxed | `env()` outside of config files (PHP and Blade). It returns `null` once the config is cached |
+| [`no-debug-statements`](docs/rules/no-debug-statements.md) | error | relaxed | `dd()`, `dump()`, `ray()`, `var_dump()`, `->dd()`, `@dd`, `@dump` |
+| [`no-unescaped-request-data`](docs/rules/no-unescaped-request-data.md) | error | relaxed | `{!! request('q') !!}` and friends |
+| [`no-raw-sql-interpolation`](docs/rules/no-raw-sql-interpolation.md) | warning | recommended | Variables interpolated or concatenated into `DB::raw()`, `whereRaw()`, `selectRaw()`, ... |
+| [`no-unvalidated-mass-assignment`](docs/rules/no-unvalidated-mass-assignment.md) | warning | recommended | `Model::create($request->all())`, `->update($request->all())`, `->fill(...)` |
+| [`no-queries-in-blade`](docs/rules/no-queries-in-blade.md) | warning | recommended | `User::all()` or `DB::table()` inside a view |
+| [`no-string-route-actions`](docs/rules/no-string-route-actions.md) | warning | recommended | `'UserController@index'` instead of `[UserController::class, 'index']` |
+| [`no-superglobals`](docs/rules/no-superglobals.md) | warning | recommended | `$_GET`, `$_POST`, `$_REQUEST`, `$_COOKIE`, `$_FILES`, `$_SESSION` |
+| [`no-exit`](docs/rules/no-exit.md) | warning | recommended | `exit` and `die` outside of console commands |
+| [`use-form-requests`](docs/rules/use-form-requests.md) | warning | recommended | Inline validation with more than 4 rules in a controller |
+| [`use-resource-controllers`](docs/rules/use-resource-controllers.md) | warning | strict | 4 or more CRUD routes for one controller registered by hand |
+| [`no-fat-controllers`](docs/rules/no-fat-controllers.md) | warning | strict | Controller methods with more than 10 statements |
+| [`no-unguarded-models`](docs/rules/no-unguarded-models.md) | warning | strict | `$guarded = []` and `Model::unguard()` |
+| [`prevent-lazy-loading`](docs/rules/prevent-lazy-loading.md) | info | strict | Neither `Model::shouldBeStrict()` nor `preventLazyLoading()` is set up |
+| [`use-attribute-accessors`](docs/rules/use-attribute-accessors.md) | info | strict | `getFooAttribute()` / `setFooAttribute()` instead of `Attribute::make()` |
+| [`use-blade-components`](docs/rules/use-blade-components.md) | info | strict | `@include` where a component would do |
 
 PHP files are parsed with [nikic/php-parser](https://github.com/nikic/PHP-Parser), so `env()` in a string or a comment is not reported and `$importer->validate()` is not mistaken for request validation. Controllers and models are recognised by their class, not by their folder, which means modules and domain folders work too.
 
-`php artisan patrol:rules` shows the list for your project, including your own rules.
+Every rule has a page with an example, the reasoning and its options. Click its name in the table. `php artisan patrol:rules` shows the list for your project, including your own rules.
 
 ## Usage
 
